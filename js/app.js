@@ -364,6 +364,26 @@ function cerrarPlayer() {
   }
 }
 
+function pantallaCompletaSiempre() {
+  const raiz = document.documentElement;
+  const esPwa = window.matchMedia && (
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    window.matchMedia('(display-mode: standalone)').matches
+  );
+  const entrar = function () {
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    if (raiz.requestFullscreen) raiz.requestFullscreen().catch(function () {});
+    else if (raiz.webkitRequestFullscreen) raiz.webkitRequestFullscreen();
+  };
+  if (esPwa) return;
+  entrar();
+  document.addEventListener('pointerdown', entrar);
+  document.addEventListener('keydown', entrar);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) entrar();
+  });
+}
+
 function configurarInstalacion() {
   const boton = $('#btnInstalar');
   let prompt = null;
@@ -400,16 +420,7 @@ function iniciar() {
   configurarInstalacion();
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
-  $('#btnPantalla').addEventListener('click', function () {
-    const raiz = document.documentElement;
-    if (document.fullscreenElement || document.webkitFullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      return;
-    }
-    if (raiz.requestFullscreen) raiz.requestFullscreen().catch(function () {});
-    else if (raiz.webkitRequestFullscreen) raiz.webkitRequestFullscreen();
-  });
+  pantallaCompletaSiempre();
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
