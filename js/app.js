@@ -377,11 +377,13 @@ function pantallaCompletaSiempre() {
   };
   if (esPwa) return;
   entrar();
-  document.addEventListener('pointerdown', entrar);
-  document.addEventListener('keydown', entrar);
+  document.addEventListener('click', entrar, true);
+  document.addEventListener('touchend', entrar, { capture: true, passive: true });
+  document.addEventListener('keydown', entrar, true);
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) entrar();
   });
+  window.addEventListener('focus', entrar);
 }
 
 function configurarInstalacion() {
