@@ -311,10 +311,40 @@ function cerrarPlayer() {
   $('#player').hidden = true;
 }
 
+function configurarInstalacion() {
+  const boton = $('#btnInstalar');
+  let prompt = null;
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    prompt = e;
+    boton.hidden = false;
+  });
+
+  boton.addEventListener('click', function () {
+    if (!prompt) return;
+    prompt.prompt();
+    prompt.userChoice.then(function () {
+      prompt = null;
+      boton.hidden = true;
+    });
+  });
+
+  window.addEventListener('appinstalled', function () {
+    boton.hidden = true;
+    prompt = null;
+  });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+}
+
 function iniciar() {
   pintarTabs();
   pintarFiltros();
   abrirSeccion('tv');
+  configurarInstalacion();
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
