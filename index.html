@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -61,12 +61,28 @@
 </div>
 
 <div class="player" id="player" hidden>
-  <video id="video" playsinline controls></video>
-  <button class="player-close" id="cerrarPlayer" type="button">✕</button>
+  <video id="video" playsinline></video>
+  <div class="pl-ui">
+    <div class="pl-top">
+      <span class="pl-titulo" id="plTitulo"></span>
+      <button class="pl-cerrar" id="cerrarPlayer" type="button" aria-label="Cerrar">✕</button>
+    </div>
+    <div class="pl-centro">
+      <button class="pl-grande" id="plPlay" type="button" aria-label="Reproducir">▶</button>
+    </div>
+    <div class="pl-giro" id="plGiro"></div>
+    <div class="pl-bottom">
+      <span class="pl-tiempo" id="plActual">0:00</span>
+      <input class="pl-barra" id="plBarra" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso">
+      <span class="pl-tiempo" id="plTotal">0:00</span>
+      <button class="pl-btn" id="plSonido" type="button" aria-label="Sonido">🔊</button>
+      <button class="pl-btn" id="plPantalla" type="button" aria-label="Pantalla completa">⛶</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=13"></script>
+<script src="js/app.js?v=14"></script>
 </body>
 </html>

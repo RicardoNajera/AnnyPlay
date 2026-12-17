@@ -478,13 +478,46 @@ function abrirTs(url) {
   });
 }
 
+function fmtTiempo(seg) {
+  if (!isFinite(seg) || seg < 0) seg = 0;
+  const h = Math.floor(seg / 3600);
+  const m = Math.floor((seg % 3600) / 60);
+  const s = Math.floor(seg % 60);
+  const d = function (n) { return n < 10 ? '0' + n : String(n); };
+  return (h ? h + ':' + d(m) : String(m)) + ':' + d(s);
+}
+
+let temporizadorUi = null;
+
+function mostrarControles() {
+  const cont = $('#player');
+  cont.classList.remove('oculto');
+  if (temporizadorUi) clearTimeout(temporizadorUi);
+  temporizadorUi = setTimeout(function () {
+    if (!$('#video').paused) cont.classList.add('oculto');
+  }, 3200);
+}
+
+function pintarBotonPlay() {
+  const v = $('#video');
+  $('#plPlay').textContent = v.paused ? '▶' : '⏸';
+  $('#player').classList.toggle('detenido', v.paused);
+}
+
 function reproducir(url, titulo) {
   if (!url) return;
   const video = $('#video');
   const cont = $('#player');
   cerrarDetalle();
   cont.hidden = false;
+  cont.classList.add('detenido');
+  cont.classList.remove('oculto');
   limpiarReproductor();
+
+  $('#plTitulo').textContent = titulo || '';
+  $('#plActual').textContent = '0:00';
+  $('#plTotal').textContent = '0:00';
+  $('#plBarra').value = 0;
 
   if (cont.requestFullscreen) {
     cont.requestFullscreen().catch(function () {});
@@ -510,16 +543,77 @@ function reproducir(url, titulo) {
 
   const p = video.play();
   if (p && p.catch) p.catch(function () {});
+  mostrarControles();
 }
 
 function cerrarPlayer() {
   limpiarReproductor();
-  $('#player').hidden = true;
-  if (document.fullscreenElement === $('#player') && document.exitFullscreen) {
+  const cont = $('#player');
+  cont.hidden = true;
+  cont.classList.remove('cargando', 'oculto', 'detenido');
+  if (document.fullscreenElement === cont && document.exitFullscreen) {
     document.exitFullscreen().catch(function () {});
-  } else if (document.webkitFullscreenElement === $('#player') && document.webkitExitFullscreen) {
+  } else if (document.webkitFullscreenElement === cont && document.webkitExitFullscreen) {
     try { document.webkitExitFullscreen(); } catch (e) {}
   }
+}
+
+function prepararPlayer() {
+  const video = $('#video');
+  const cont = $('#player');
+  const barra = $('#plBarra');
+
+  $('#plPlay').addEventListener('click', function () {
+    if (video.paused) {
+      const p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    } else {
+      video.pause();
+    }
+    mostrarControles();
+  });
+
+  video.addEventListener('click', mostrarControles);
+  video.addEventListener('play', function () { pintarBotonPlay(); mostrarControles(); });
+  video.addEventListener('pause', function () { pintarBotonPlay(); mostrarControles(); });
+  video.addEventListener('ended', function () { pintarBotonPlay(); mostrarControles(); });
+  video.addEventListener('waiting', function () { cont.classList.add('cargando'); });
+  video.addEventListener('playing', function () { cont.classList.remove('cargando'); pintarBotonPlay(); mostrarControles(); });
+  video.addEventListener('canplay', function () { cont.classList.remove('cargando'); });
+  video.addEventListener('loadedmetadata', function () {
+    $('#plTotal').textContent = isFinite(video.duration) ? fmtTiempo(video.duration) : 'EN VIVO';
+  });
+  video.addEventListener('timeupdate', function () {
+    $('#plActual').textContent = fmtTiempo(video.currentTime);
+    if (!video.duration || !isFinite(video.duration)) return;
+    if (!barra.dataset.toca) barra.value = Math.round((video.currentTime / video.duration) * 1000);
+  });
+
+  const soltar = function () { delete barra.dataset.toca; };
+  barra.addEventListener('input', function () {
+    barra.dataset.toca = '1';
+    if (video.duration && isFinite(video.duration)) {
+      const t = (barra.value / 1000) * video.duration;
+      video.currentTime = t;
+      $('#plActual').textContent = fmtTiempo(t);
+    }
+  });
+  barra.addEventListener('change', soltar);
+  barra.addEventListener('touchend', soltar);
+
+  $('#plSonido').addEventListener('click', function () {
+    video.muted = !video.muted;
+    $('#plSonido').textContent = video.muted ? '🔇' : '🔊';
+    mostrarControles();
+  });
+
+  $('#plPantalla').addEventListener('click', function () {
+    if (document.fullscreenElement === cont) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      return;
+    }
+    if (cont.requestFullscreen) cont.requestFullscreen().catch(function () {});
+  });
 }
 
 function configurarInstalacion() {
@@ -556,6 +650,7 @@ function iniciar() {
   pintarFiltros();
   abrirSeccion('tv');
   configurarInstalacion();
+  prepararPlayer();
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
   if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
