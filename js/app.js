@@ -27,7 +27,9 @@ const estado = {
   timerIA: null,
   controlIA: null,
   fichaToken: 0,
-  hls: null
+  hls: null,
+  ts: null,
+  urlActual: ''
 };
 
 function escapar(t) {
@@ -274,28 +276,70 @@ function cerrarDetalle() {
   $('#detalle').hidden = true;
 }
 
+function urlReproducible(url) {
+  const baja = url.toLowerCase();
+  if (baja.indexOf('/live/') >= 0 && baja.slice(-3) === '.ts') return url.slice(0, -3) + '.m3u8';
+  return url;
+}
+
+function limpiarReproductor() {
+  const video = $('#video');
+  if (estado.hls) { try { estado.hls.destroy(); } catch (e) {} estado.hls = null; }
+  if (estado.ts) { try { estado.ts.destroy(); } catch (e) {} estado.ts = null; }
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+}
+
+function abrirHls(url) {
+  const video = $('#video');
+  if (window.Hls && window.Hls.isSupported()) {
+    estado.hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+    estado.hls.loadSource(url);
+    estado.hls.attachMedia(video);
+    estado.hls.on(window.Hls.Events.ERROR, function (evt, data) {
+      if (data && data.fatal) {
+        estado.hls.destroy();
+        estado.hls = null;
+        video.src = url;
+      }
+    });
+  } else {
+    video.src = url;
+  }
+}
+
+function abrirTs(url) {
+  const video = $('#video');
+  estado.ts = window.mpegts.createPlayer({ type: 'mpegts', isLive: true, url: url });
+  estado.ts.attachMediaElement(video);
+  estado.ts.load();
+  estado.ts.on(window.mpegts.Events.ERROR, function () {
+    if (estado.ts) { estado.ts.destroy(); estado.ts = null; }
+    video.src = url;
+  });
+}
+
 function reproducir(url, titulo) {
   if (!url) return;
   const video = $('#video');
   const cont = $('#player');
   cerrarDetalle();
   cont.hidden = false;
+  limpiarReproductor();
 
-  if (estado.hls) { try { estado.hls.destroy(); } catch (e) {} estado.hls = null; }
-  video.removeAttribute('src');
-  video.load();
+  const destino = urlReproducible(url);
+  estado.urlActual = destino;
+  const baja = destino.toLowerCase();
+  const esHls = baja.indexOf('.m3u8') >= 0 || baja.indexOf('format=m3u8') >= 0;
+  const esTs = !esHls && (baja.indexOf('.ts') >= 0 || baja.indexOf('/live/') >= 0);
 
-  const baja = url.toLowerCase();
-  if (baja.indexOf('.m3u8') >= 0) {
-    if (window.Hls && window.Hls.isSupported()) {
-      estado.hls = new window.Hls({ enableWorker: true });
-      estado.hls.loadSource(url);
-      estado.hls.attachMedia(video);
-    } else {
-      video.src = url;
-    }
+  if (esHls) {
+    abrirHls(destino);
+  } else if (esTs && window.mpegts && window.mpegts.isSupported()) {
+    abrirTs(destino);
   } else {
-    video.src = url;
+    video.src = destino;
   }
 
   const p = video.play();
@@ -303,11 +347,7 @@ function reproducir(url, titulo) {
 }
 
 function cerrarPlayer() {
-  const video = $('#video');
-  if (estado.hls) { try { estado.hls.destroy(); } catch (e) {} estado.hls = null; }
-  video.pause();
-  video.removeAttribute('src');
-  video.load();
+  limpiarReproductor();
   $('#player').hidden = true;
 }
 
@@ -371,6 +411,20 @@ function iniciar() {
     if (e.target === $('#detalle')) cerrarDetalle();
   });
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
+  $('#video').addEventListener('error', function () {
+    const url = estado.urlActual;
+    if (!url) return;
+    const baja = url.toLowerCase();
+    if (!estado.ts && window.mpegts && window.mpegts.isSupported() && (baja.indexOf('.ts') >= 0 || baja.indexOf('/live/') >= 0)) {
+      abrirTs(url);
+      const p = $('#video').play();
+      if (p && p.catch) p.catch(function () {});
+    } else if (!estado.hls && baja.indexOf('.m3u8') >= 0) {
+      abrirHls(url);
+      const p = $('#video').play();
+      if (p && p.catch) p.catch(function () {});
+    }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);
