@@ -328,6 +328,14 @@ function reproducir(url, titulo) {
   cont.hidden = false;
   limpiarReproductor();
 
+  if (cont.requestFullscreen) {
+    cont.requestFullscreen().catch(function () {});
+  } else if (cont.webkitRequestFullscreen) {
+    try { cont.webkitRequestFullscreen(); } catch (e) {}
+  } else if (video.webkitEnterFullscreen) {
+    try { video.webkitEnterFullscreen(); } catch (e) {}
+  }
+
   const destino = urlReproducible(url);
   estado.urlActual = destino;
   const baja = destino.toLowerCase();
@@ -349,6 +357,11 @@ function reproducir(url, titulo) {
 function cerrarPlayer() {
   limpiarReproductor();
   $('#player').hidden = true;
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(function () {});
+  } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+    try { document.webkitExitFullscreen(); } catch (e) {}
+  }
 }
 
 function configurarInstalacion() {
