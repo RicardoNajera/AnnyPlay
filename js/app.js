@@ -1,4 +1,24 @@
 const API = 'https://desktop-ba3jcrh.tailb9a9b1.ts.net';
+const TMDB_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiI3ZDMwZTZhNzdmMjI4MWQxMDUxNzhmMjA4OTMzOTU3NiIsIm5iZiI6MTc0NzE4NzI1Ny41OTYsInN1YiI6IjY4MjNmNjM5ZTJjNmUwZmJlNGFkOWMwOSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.cQ14KEFSWN3Rli3nTka7TyymIo5Tfy22kRLd6g05yAM';
+const TMDB_API = 'https://api.themoviedb.org/3';
+const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
+const TMDB_IMG_CHICO = 'https://image.tmdb.org/t/p/w185';
+const tmdbCache = new Map();
+
+function norm(t) {
+  return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+function tmdbGet(ruta, params) {
+  const u = new URL(TMDB_API + ruta);
+  const p = params || {};
+  const idioma = p.language || 'es-MX';
+  Object.keys(p).forEach(function (k) { if (k !== 'language') u.searchParams.set(k, p[k]); });
+  u.searchParams.set('language', idioma);
+  return fetch(u.toString(), {
+    headers: { Authorization: 'Bearer ' + TMDB_TOKEN, accept: 'application/json' }
+  }).then(function (r) { return r.ok ? r.json() : null; });
+}
 
 const SECCIONES = [
   { id: 'tv', nombre: 'TV' },
@@ -194,6 +214,133 @@ function ejecutarBusqueda(forzarIA) {
   });
 }
 
+function tmdbBuscar(titulo, anio) {
+  const clave = norm(titulo) + '|' + (anio || '');
+  if (tmdbCache.has(clave)) return tmdbCache.get(clave);
+
+  const consulta = String(titulo || '').replace(/\(\s*\d{4}\s*\)/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  const promesa = tmdbGet('/search/multi', { query: consulta, include_adult: 'false' }).then(function (r) {
+    if (!r || !r.results) return null;
+    const objetivo = norm(consulta);
+    const candidatos = r.results.filter(function (x) {
+      return x.media_type === 'movie' || x.media_type === 'tv';
+    }).map(function (x) {
+      const nombres = [x.title, x.name, x.original_title, x.original_name].map(norm).filter(Boolean);
+      const anioR = (x.release_date || x.first_air_date || '').slice(0, 4);
+      let base = 0;
+      if (nombres.indexOf(objetivo) >= 0) base = 100;
+      else if (nombres.some(function (n) { return n.indexOf(objetivo) === 0; })) base = 60;
+      else if (nombres.some(function (n) { return objetivo.indexOf(n) === 0 && n.length > 3; })) base = 40;
+      if (!base) return null;
+      let extra = 0;
+      if (anio && anioR) {
+        if (String(anioR) === String(anio)) extra = 50;
+        else if (Math.abs(Number(anioR) - Number(anio)) <= 1) extra = 20;
+        else if (base < 100) return null;
+      }
+      return { x: x, puntos: base + extra };
+    }).filter(Boolean).sort(function (a, b) { return b.puntos - a.puntos; });
+    if (!candidatos.length) return null;
+    return candidatos[0].x;
+  }).then(function (elegido) {
+    if (!elegido) return null;
+    const tipo = elegido.media_type === 'movie' ? 'movie' : 'tv';
+    const ruta = '/' + tipo + '/' + elegido.id;
+    return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images' }).then(function (d) {
+      if (!d) return null;
+      if (!d.overview) {
+        return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images', language: 'en-US' }).then(function (d2) { return d2 || d; });
+      }
+      return d;
+    });
+  }).then(function (d) {
+    if (!d) return null;
+    const info = {
+      sinopsis: d.overview || '',
+      nota: d.vote_average ? d.vote_average.toFixed(1) : '',
+      generos: (d.genres || []).map(function (g) { return g.name; }).join(' · '),
+      reparto: [],
+      plataformas: [],
+      imagenes: []
+    };
+    ((d.credits && d.credits.cast) || []).slice(0, 12).forEach(function (a) {
+      info.reparto.push({
+        nombre: a.name || '',
+        personaje: a.character || '',
+        foto: a.profile_path ? TMDB_IMG_CHICO + a.profile_path : ''
+      });
+    });
+    const prov = (d['watch/providers'] && d['watch/providers'].results) ? d['watch/providers'].results : {};
+    const llaves = Object.keys(prov);
+    const reg = prov.MX || prov.US || (llaves.length ? prov[llaves[0]] : null);
+    if (reg) {
+      const vistos = {};
+      ['flatrate', 'free', 'ads', 'rent', 'buy'].forEach(function (tp) {
+        (reg[tp] || []).forEach(function (p) {
+          if (vistos[p.provider_name]) return;
+          vistos[p.provider_name] = 1;
+          info.plataformas.push({
+            nombre: p.provider_name,
+            logo: p.logo_path ? TMDB_IMG_CHICO + p.logo_path : ''
+          });
+        });
+      });
+    }
+    ((d.images && d.images.backdrops) || []).slice(0, 8).forEach(function (b) {
+      info.imagenes.push(TMDB_IMG + b.file_path);
+    });
+    return info;
+  }).catch(function () { return null; });
+
+  tmdbCache.set(clave, promesa);
+  return promesa;
+}
+
+function pintarTmdb(info) {
+  const caja = $('#detTmdb');
+  if (!caja) return;
+  if (!info) {
+    caja.innerHTML = '';
+    return;
+  }
+
+  let html = '';
+  const linea = [];
+  if (info.nota) linea.push('<b>' + escapar(info.nota) + '</b> / 10');
+  if (info.generos) linea.push(escapar(info.generos));
+  if (linea.length) html += '<div class="tmdb-linea">' + linea.join(' · ') + '</div>';
+  if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
+
+  if (info.plataformas.length) {
+    html += '<div><p class="tmdb-titulo">Plataformas</p><div class="plats">' +
+      info.plataformas.map(function (p) {
+        return '<span class="plat">' + (p.logo ? '<img src="' + escapar(p.logo) + '" alt="">' : '') + escapar(p.nombre) + '</span>';
+      }).join('') + '</div></div>';
+  }
+
+  if (info.reparto.length) {
+    html += '<div><p class="tmdb-titulo">Reparto</p><div class="tmdb-scroll">' +
+      info.reparto.map(function (r) {
+        const foto = r.foto
+          ? '<img src="' + escapar(r.foto) + '" alt="' + escapar(r.nombre) + '" loading="lazy">'
+          : '<img class="sin" src="' + placeholder(r.nombre) + '" alt="">';
+        return '<div class="rep">' + foto +
+          '<div class="rep-nombre">' + escapar(r.nombre) + '</div>' +
+          (r.personaje ? '<div class="rep-personaje">' + escapar(r.personaje) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div></div>';
+  }
+
+  if (info.imagenes.length) {
+    html += '<div><p class="tmdb-titulo">Imágenes</p><div class="tmdb-scroll">' +
+      info.imagenes.map(function (url) {
+        return '<div class="gal"><img src="' + escapar(url) + '" alt="" loading="lazy"></div>';
+      }).join('') + '</div></div>';
+  }
+
+  caja.innerHTML = html;
+}
+
 function normalizarFicha(d) {
   const item = { titulo: d.titulo || '', caratula: d.caratula || '', anio: d.anio || '' };
   if (Array.isArray(d.temporadas) && d.temporadas.length) {
@@ -225,6 +372,21 @@ function abrirFicha(res) {
   const url = API + '/ficha/' + encodeURIComponent(res.categoria) + '/' + encodeURIComponent(archivo) +
     (res.indice ? '?indice=' + res.indice : '');
 
+  const poster = $('#detPoster');
+  poster.onerror = function () { poster.onerror = null; poster.src = placeholder(res.titulo); };
+  poster.src = res.caratula || placeholder(res.titulo);
+  $('#detTitulo').textContent = res.titulo || '';
+  $('#detMeta').textContent = [res.anio, res.categoria].filter(Boolean).join(' · ');
+  $('#detTipo').textContent = '';
+  $('#detTemporadas').innerHTML = '';
+  $('#detTmdb').innerHTML = '<div class="det-cargando">Cargando ficha…</div>';
+  $('#detalle').hidden = false;
+
+  tmdbBuscar(res.titulo, res.anio).then(function (info) {
+    if (token !== estado.fichaToken) return;
+    pintarTmdb(info);
+  });
+
   fetch(url).then(function (r) { return r.json(); }).then(function (datos) {
     if (token !== estado.fichaToken) return;
     const item = normalizarFicha(datos);
@@ -233,9 +395,7 @@ function abrirFicha(res) {
     $('#detMeta').textContent = [item.anio, res.categoria].filter(Boolean).join(' · ');
     $('#detTipo').textContent = item.temporadas ? 'Serie' : 'Título';
 
-    const poster = $('#detPoster');
-    poster.onerror = function () { poster.onerror = null; poster.src = placeholder(item.titulo || res.titulo); };
-    poster.src = item.caratula || res.caratula || placeholder(item.titulo || res.titulo);
+    if (item.caratula) poster.src = item.caratula;
 
     const caja = $('#detTemporadas');
     caja.innerHTML = '';
@@ -267,8 +427,6 @@ function abrirFicha(res) {
       btn.addEventListener('click', function () { reproducir(item.url, item.titulo); });
       caja.appendChild(btn);
     }
-
-    $('#detalle').hidden = false;
   }).catch(function () {});
 }
 
