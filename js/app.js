@@ -422,6 +422,16 @@ function iniciar() {
   configurarInstalacion();
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
+  $('#btnPantalla').addEventListener('click', function () {
+    const raiz = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function () {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      return;
+    }
+    if (raiz.requestFullscreen) raiz.requestFullscreen().catch(function () {});
+    else if (raiz.webkitRequestFullscreen) raiz.webkitRequestFullscreen();
+  });
   pantallaCompletaSiempre();
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
