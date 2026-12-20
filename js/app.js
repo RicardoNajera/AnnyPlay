@@ -909,18 +909,47 @@ function pintarTmdb(info) {
 function pintarHeroTrailer(info) {
   const arte = $('#detHeroArte');
   if (!arte) return;
+  if (estado.timerHeroSonido) { clearTimeout(estado.timerHeroSonido); estado.timerHeroSonido = null; }
+  if (estado.timerHeroFallback) { clearTimeout(estado.timerHeroFallback); estado.timerHeroFallback = null; }
+  if (estado.heroPlayer && estado.heroPlayer.destroy) { try { estado.heroPlayer.destroy(); } catch (e) {} }
+  estado.heroPlayer = null;
+  estado.heroListo = false;
   estado.trailerActual = null;
   if (info && info.trailer) {
+    const sitio = info.trailerSitio || 'youtube';
     estado.trailerActual = {
       clave: info.trailer,
       titulo: info.trailerNombre || 'Tráiler',
-      sitio: info.trailerSitio || 'youtube'
+      sitio: sitio
     };
     estado.heroSilencio = false;
-    arte.innerHTML = '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo', false) + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
-      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar" id="heroAmpliar" role="button" aria-label="Pantalla completa">⛶</span>' +
+    arte.innerHTML = '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar" id="heroAmpliar" role="button" aria-label="Pantalla completa">⛶</span>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Silenciar">🔊</button>';
     arte.classList.remove('sin-arte');
+    if (sitio === 'youtube') {
+      crearHeroYouTube(arte, info.trailer);
+      const claveActual = info.trailer;
+      estado.timerHeroFallback = setTimeout(function () {
+        const t = estado.trailerActual;
+        if (!t || t.clave !== claveActual) return;
+        const cont = arte.querySelector('.hero-youtube');
+        const hayFrame = (cont && cont.querySelector('iframe')) || arte.querySelector(':scope > iframe');
+        if (!hayFrame) {
+          if (cont) cont.remove();
+          const marco = document.createElement('iframe');
+          marco.setAttribute('allow', 'autoplay; encrypted-media');
+          marco.tabIndex = -1;
+          marco.src = urlTrailer(claveActual, 'youtube', 'fondo', estado.heroSilencio);
+          arte.insertBefore(marco, arte.firstChild);
+        }
+      }, 2500);
+    } else {
+      const marco = document.createElement('iframe');
+      marco.setAttribute('allow', 'autoplay; encrypted-media');
+      marco.tabIndex = -1;
+      marco.src = urlTrailer(info.trailer, sitio, 'fondo', false);
+      arte.insertBefore(marco, arte.firstChild);
+    }
     const botonSonido = arte.querySelector('#heroSonido');
     if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
     const botonAmpliar = arte.querySelector('#heroAmpliar');
@@ -928,13 +957,9 @@ function pintarHeroTrailer(info) {
       botonAmpliar.addEventListener('click', function (ev) {
         ev.stopPropagation();
         ev.preventDefault();
-        abrirCine(info.trailer, info.trailerNombre || 'Tráiler', info.trailerSitio || 'youtube');
+        abrirCineHero();
       });
     }
-    if (estado.timerHeroSonido) clearTimeout(estado.timerHeroSonido);
-    estado.timerHeroSonido = setTimeout(function () {
-      if (estado.trailerActual) aplicarSonidoHero();
-    }, 1100);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
@@ -942,6 +967,53 @@ function pintarHeroTrailer(info) {
     arte.innerHTML = '';
     arte.classList.add('sin-arte');
   }
+}
+
+const ytListos = [];
+window.onYouTubeIframeAPIReady = function () {
+  while (ytListos.length) {
+    try { ytListos.shift()(); } catch (e) {}
+  }
+};
+
+function cuandoYouTubeListo(fn) {
+  if (window.YT && window.YT.Player) { fn(); return; }
+  ytListos.push(fn);
+}
+
+function crearHeroYouTube(arte, clave) {
+  const cont = document.createElement('div');
+  cont.className = 'hero-youtube';
+  const hueco = document.createElement('div');
+  cont.appendChild(hueco);
+  arte.insertBefore(cont, arte.firstChild);
+  cuandoYouTubeListo(function () {
+    const t = estado.trailerActual;
+    if (!t || t.clave !== clave) return;
+    if (!document.body.contains(cont)) return;
+    try {
+      estado.heroPlayer = new window.YT.Player(hueco, {
+        width: '100%',
+        height: '100%',
+        videoId: clave,
+        playerVars: {
+          autoplay: 1, controls: 0, loop: 1, playlist: clave, playsinline: 1, rel: 0,
+          modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0
+        },
+        events: {
+          onReady: function (ev) {
+            if (!estado.trailerActual || estado.trailerActual.clave !== clave) return;
+            estado.heroListo = true;
+            try {
+              if (estado.heroSilencio) ev.target.mute();
+              else { ev.target.unMute(); ev.target.setVolume(100); }
+              ev.target.playVideo();
+            } catch (e) {}
+          }
+        }
+      });
+    } catch (e) {}
+  });
 }
 
 function mandarComandoHero(mensaje) {
@@ -974,20 +1046,27 @@ function alternarSonidoHero(e) {
   estado.heroSilencio = !estado.heroSilencio;
   const boton = $('#heroSonido');
   if (boton) boton.textContent = estado.heroSilencio ? '🔇' : '🔊';
+  const botonCine = $('#cineMute');
+  if (botonCine) botonCine.textContent = estado.heroSilencio ? '🔇' : '🔊';
   const t = estado.trailerActual;
-  const arte = $('#detHeroArte');
-  if (!t || !arte) return;
-  const viejo = arte.querySelector('iframe');
-  if (viejo) viejo.remove();
-  const marco = document.createElement('iframe');
-  marco.setAttribute('allow', 'autoplay; encrypted-media');
-  marco.tabIndex = -1;
-  marco.src = urlTrailer(t.clave, t.sitio, 'fondo', estado.heroSilencio);
-  arte.insertBefore(marco, arte.firstChild);
-  if (estado.timerHeroSonido) clearTimeout(estado.timerHeroSonido);
-  estado.timerHeroSonido = setTimeout(function () {
-    if (estado.trailerActual) aplicarSonidoHero();
-  }, 900);
+  if (!t) return;
+  if (estado.heroPlayer && estado.heroListo) {
+    try {
+      if (estado.heroSilencio) estado.heroPlayer.mute();
+      else { estado.heroPlayer.unMute(); estado.heroPlayer.setVolume(100); }
+    } catch (err) {}
+    return;
+  }
+  if (t.sitio === 'vimeo') {
+    mandarComandoHero({ method: 'setMuted', value: [!!estado.heroSilencio] });
+    if (!estado.heroSilencio) mandarComandoHero({ method: 'setVolume', value: [1] });
+    mandarComandoHero({ method: 'play' });
+  } else if (estado.heroSilencio) {
+    mandarComandoHero({ event: 'command', func: 'mute', args: [] });
+  } else {
+    mandarComandoHero({ event: 'command', func: 'unMute', args: [] });
+    mandarComandoHero({ event: 'command', func: 'playVideo', args: [] });
+  }
 }
 
 function urlTrailer(clave, sitio, modo, mudo) {
@@ -1054,13 +1133,62 @@ function cerrarFondoTrailer() {
 
 function abrirCine(clave, titulo, sitio) {
   $('#cineTitulo').textContent = titulo || 'Tráiler';
+  $('#cine').classList.remove('solo-ui');
+  document.body.classList.remove('cine-hero');
+  $('#cineControles').hidden = true;
+  $('#cineFrame').hidden = false;
   $('#cineFrame').src = urlTrailer(clave, sitio || 'youtube', 'cine');
   $('#cine').hidden = false;
 }
 
+function abrirCineHero() {
+  const t = estado.trailerActual;
+  if (!t) return;
+  const arte = $('#detHeroArte');
+  const esYouTube = t.sitio === 'youtube' && arte && arte.querySelector('.hero-youtube');
+  if (!esYouTube) {
+    abrirCine(t.clave, t.titulo, t.sitio);
+    return;
+  }
+  $('#cineTitulo').textContent = t.titulo || 'Tráiler';
+  $('#cineFrame').hidden = true;
+  $('#cineFrame').src = 'about:blank';
+  $('#cine').classList.add('solo-ui');
+  document.body.classList.add('cine-hero');
+  $('#cineControles').hidden = false;
+  $('#cineMute').textContent = estado.heroSilencio ? '🔇' : '🔊';
+  $('#cine').hidden = false;
+  estado.cineConHero = true;
+  if (estado.timerCine) clearInterval(estado.timerCine);
+  estado.timerCine = setInterval(actualizarCine, 250);
+  actualizarCine();
+}
+
+function actualizarCine() {
+  if (!estado.cineConHero) return;
+  const p = estado.heroPlayer;
+  if (!p || !estado.heroListo) return;
+  try {
+    const t = p.getCurrentTime ? p.getCurrentTime() : 0;
+    const d = p.getDuration ? p.getDuration() : 0;
+    const barra = $('#cineBarra');
+    if (barra && !barra.dataset.toca) barra.value = d > 0 ? Math.round((t / d) * 1000) : 0;
+    $('#cineActual').textContent = fmtTiempo(t);
+    $('#cineTotal').textContent = fmtTiempo(d);
+    const st = p.getPlayerState ? p.getPlayerState() : 0;
+    $('#cinePlay').textContent = (st === 1) ? '⏸' : '▶';
+  } catch (e) {}
+}
+
 function cerrarCine() {
   if ($('#cine').hidden) return;
+  document.body.classList.remove('cine-hero');
+  $('#cine').classList.remove('solo-ui');
+  estado.cineConHero = false;
+  if (estado.timerCine) { clearInterval(estado.timerCine); estado.timerCine = null; }
   $('#cineFrame').src = 'about:blank';
+  $('#cineFrame').hidden = false;
+  $('#cineControles').hidden = true;
   $('#cine').hidden = true;
 }
 
@@ -1155,9 +1283,11 @@ function abrirFicha(res) {
 }
 
 function cerrarDetalle() {
+  cerrarCine();
   $('#detalle').hidden = true;
   $('#detTmdb').innerHTML = '';
   cerrarFondoTrailer();
+  pintarHeroTrailer(null);
 }
 
 function urlReproducible(url) {
@@ -1424,9 +1554,34 @@ function iniciar() {
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
   $('#cineCerrar').addEventListener('click', cerrarCine);
   $('#detHeroArte').addEventListener('click', function () {
-    const t = estado.trailerActual;
-    if (t) abrirCine(t.clave, t.titulo, t.sitio);
+    abrirCineHero();
   });
+  $('#cinePlay').addEventListener('click', function () {
+    const p = estado.heroPlayer;
+    if (!p || !estado.heroListo) return;
+    try {
+      const st = p.getPlayerState ? p.getPlayerState() : 0;
+      if (st === 1) p.pauseVideo(); else p.playVideo();
+    } catch (e) {}
+    setTimeout(actualizarCine, 120);
+  });
+  $('#cineMute').addEventListener('click', alternarSonidoHero);
+  const barraCine = $('#cineBarra');
+  barraCine.addEventListener('input', function () {
+    barraCine.dataset.toca = '1';
+    const p = estado.heroPlayer;
+    if (!p || !estado.heroListo) return;
+    try {
+      const d = p.getDuration ? p.getDuration() : 0;
+      if (d > 0) {
+        const seg = (barraCine.value / 1000) * d;
+        p.seekTo(seg, true);
+        $('#cineActual').textContent = fmtTiempo(seg);
+      }
+    } catch (e) {}
+  });
+  barraCine.addEventListener('change', function () { delete barraCine.dataset.toca; });
+  barraCine.addEventListener('touchend', function () { delete barraCine.dataset.toca; });
   $('#video').addEventListener('error', function () {
     const url = estado.urlActual;
     if (!url) return;

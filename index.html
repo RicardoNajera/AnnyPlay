@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=19">
+<link rel="stylesheet" href="css/app.css?v=20">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -102,15 +102,24 @@
 </div>
 
 <div class="cine" id="cine" hidden>
+  <div class="cine-slot" id="cineSlot"></div>
   <iframe id="cineFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
   <div class="cine-top">
     <span class="cine-titulo" id="cineTitulo"></span>
     <button class="cine-cerrar" id="cineCerrar" type="button" aria-label="Cerrar">✕</button>
   </div>
+  <div class="cine-controles" id="cineControles" hidden>
+    <button class="cine-btn" id="cinePlay" type="button" aria-label="Reproducir">⏸</button>
+    <span class="cine-tiempo" id="cineActual">0:00</span>
+    <input class="cine-barra" id="cineBarra" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso">
+    <span class="cine-tiempo" id="cineTotal">0:00</span>
+    <button class="cine-btn" id="cineMute" type="button" aria-label="Sonido">🔊</button>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=29"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>
