@@ -66,11 +66,11 @@ main{min-height:calc(100vh - 62px)}
 @media (orientation: landscape){
   #vistaSeccion{padding-top:10px}
   .hero-cat{margin-bottom:1.2vh}
-  .hero-cat-btn{aspect-ratio:auto;height:30vh}
-  .hero-cat-logo{width:5.2vh;height:5.2vh;border-radius:1.3vh;padding:.7vh}
-  .hero-cat-nombre{font-size:1.55vh;line-height:1.25}
-  .hero-cat-pista{font-size:.9vh;letter-spacing:.2vh}
-  .hero-cat-info{gap:.9vh;padding:1.4vh}
+  .hero-cat-btn{aspect-ratio:auto;height:40vh}
+  .hero-cat-logo{width:6.2vh;height:6.2vh;border-radius:1.5vh;padding:.8vh}
+  .hero-cat-nombre{font-size:1.85vh;line-height:1.25}
+  .hero-cat-pista{font-size:1.05vh;letter-spacing:.24vh}
+  .hero-cat-info{gap:1.1vh;padding:1.6vh}
   .hero-cat-puntos{right:1.4vh;bottom:1.2vh;gap:.6vh}
   .hero-cat-puntos i{width:.7vh;height:.7vh}
   .hero-cat-puntos i.on{width:2.2vh}
