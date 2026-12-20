@@ -555,6 +555,19 @@ function iniciarCarrusel(caja) {
 }
 
 const PAQ_CACHE = new Map();
+let GUARDADOS_URLS = {};
+
+function alternarGuardadoItem(it, tipo, btn) {
+  if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+  const url = it.stream_url || it.url;
+  const meta = { url: url, titulo: it.titulo || '', caratula: it.caratula || '', tipo: tipo };
+  window.ApCuenta.toggleLista(meta, 'ver_despues').then(function (r) {
+    const act = !!(r && r.activo);
+    if (act) GUARDADOS_URLS[url] = true; else delete GUARDADOS_URLS[url];
+    if (btn) btn.classList.toggle('on', act);
+    pintarGuardados();
+  }).catch(function () {});
+}
 
 function pintarCardsPaquete(lista, base, esTvLista) {
   const grid = $('#seccionItems');
@@ -563,8 +576,7 @@ function pintarCardsPaquete(lista, base, esTvLista) {
   lista.forEach(function (it, k) {
     const idx = base + k;
     const titulo = it.titulo || '';
-    const card = document.createElement('button');
-    card.type = 'button';
+    const card = document.createElement('div');
     card.dataset.i = String(idx);
     if (esTvLista) {
       card.className = 'tv-canal';
@@ -580,8 +592,18 @@ function pintarCardsPaquete(lista, base, esTvLista) {
       vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
       txt.appendChild(nomTv);
       txt.appendChild(vivoTv);
+      const guardarTv = document.createElement('button');
+      guardarTv.type = 'button';
+      guardarTv.className = 'mini-guardar tvc-guardar' + (GUARDADOS_URLS[it.stream_url || it.url] ? ' on' : '');
+      guardarTv.title = 'Guardar';
+      guardarTv.innerHTML = ICO_ACC.favorito;
+      guardarTv.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        alternarGuardadoItem(it, 'tv', guardarTv);
+      });
       card.appendChild(ico);
       card.appendChild(txt);
+      card.appendChild(guardarTv);
     } else {
       card.className = 'card';
       const poster = document.createElement('span');
@@ -590,8 +612,19 @@ function pintarCardsPaquete(lista, base, esTvLista) {
       const nom = document.createElement('span');
       nom.className = 'card-nombre';
       nom.textContent = titulo;
+      const tipoIt = Array.isArray(it.temporadas) ? 'serie' : 'pelicula';
+      const guardar = document.createElement('button');
+      guardar.type = 'button';
+      guardar.className = 'mini-guardar card-guardar' + (GUARDADOS_URLS[it.stream_url || it.url] ? ' on' : '');
+      guardar.title = 'Guardar';
+      guardar.innerHTML = ICO_ACC.favorito;
+      guardar.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        alternarGuardadoItem(it, tipoIt, guardar);
+      });
       card.appendChild(poster);
       card.appendChild(nom);
+      card.appendChild(guardar);
     }
     frag.appendChild(card);
   });
@@ -2690,6 +2723,8 @@ function pintarGuardados() {
   const permitidos = tiposDeSeccionGeneral(sec);
   window.ApCuenta.guardados().then(function (lista) {
     if (sec !== estado.seccionActual) return;
+    GUARDADOS_URLS = {};
+    (lista || []).forEach(function (x) { if (x && x.url) GUARDADOS_URLS[x.url] = true; });
     const items = (lista || []).filter(function (it) { return permitidos.indexOf(it.tipo || 'pelicula') >= 0; });
     if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
     pista.innerHTML = '';

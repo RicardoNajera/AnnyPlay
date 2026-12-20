@@ -310,6 +310,9 @@ main{min-height:calc(100vh - 62px)}
 .cont-abrir:active{transform:scale(.97)}
 .mini-guardar{position:absolute;right:5px;top:5px;z-index:2;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.24);background:rgba(5,9,14,.62);color:#dbeafe;display:grid;place-items:center;padding:0;cursor:pointer;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:transform .12s,background .15s,color .15s}
 .mini-guardar:active{transform:scale(.9)}
+.tv-canal{position:relative}
+.tvc-guardar{left:auto;right:30px;top:50%;margin-top:-13px}
+.card-guardar{left:auto;right:5px;top:5px}
 .mini-guardar svg{width:13px;height:13px;display:block}
 .mini-guardar.on{background:rgba(250,204,21,.92);border-color:#facc15;color:#1a1405}
 .salir-modal{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:22px;background:rgba(3,6,10,.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
