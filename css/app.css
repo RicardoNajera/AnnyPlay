@@ -282,7 +282,9 @@ main{min-height:calc(100vh - 62px)}
 .pl-aviso{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);z-index:3;padding:7px 13px;border-radius:999px;background:rgba(8,12,18,.88);border:1px solid rgba(56,189,248,.35);color:#dbeafe;font-size:.72rem;font-weight:700;backdrop-filter:blur(10px);white-space:nowrap;animation:plAvisoIn .25s ease}
 .pl-aviso[hidden]{display:none}
 @keyframes plAvisoIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-.player.tv-player .pl-barra,.player.tv-player .pl-tiempo,.player.tv-player .pl-acciones{display:none}
+.player.tv-player .pl-barra,.player.tv-player .pl-tiempo{display:none}
+.player.tv-player #plLike,.player.tv-player #plDislike,.player.tv-player #plAjustes{display:none}
+.player.tv-player .pl-acciones{margin-right:8px}
 .player.tv-player .pl-bottom{justify-content:flex-end}
 .player.tv-player .pl-ui{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 16%,rgba(0,0,0,0) 78%,rgba(0,0,0,.55) 100%)}
 .rec-fila{margin:0 0 10px;padding:9px 10px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(24,17,36,.94),rgba(12,9,20,.97));border:1px solid rgba(168,85,247,.2);box-shadow:0 12px 30px rgba(0,0,0,.35)}

@@ -2454,11 +2454,15 @@ function pintarRecomendadas() {
   if (!fila || !pista) return;
   if (!window.ApCuenta || !window.ApCuenta.recomendadas) { fila.hidden = true; return; }
   const sec = estado.seccionActual || 'tv';
-  if (sec !== 'peliculas' && sec !== 'series') { fila.hidden = true; pista.innerHTML = ''; return; }
+  let permitidos;
+  if (sec === 'peliculas') permitidos = ['pelicula'];
+  else if (sec === 'series') permitidos = ['serie'];
+  else if (sec === 'tv' || sec === 'tv_en_vivo') permitidos = ['tv'];
+  else permitidos = ['pelicula', 'serie', 'tv'];
   window.ApCuenta.recomendadas().then(function (d) {
     if (sec !== estado.seccionActual) return;
     const items = ((d && d.recomendadas) || []).filter(function (it) {
-      return sec === 'series' ? it.tipo === 'serie' : it.tipo === 'pelicula';
+      return permitidos.indexOf(it.tipo) >= 0;
     });
     if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
     pista.innerHTML = '';
@@ -2466,7 +2470,7 @@ function pintarRecomendadas() {
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
       card.className = 'rec-card';
-      const tipo = it.tipo === 'serie' ? 'Serie' : 'Película';
+      const tipo = it.tipo === 'tv' ? 'TV' : (it.tipo === 'serie' ? 'Serie' : 'Película');
       const abrir = document.createElement('button');
       abrir.type = 'button';
       abrir.className = 'rec-abrir';
@@ -2475,7 +2479,7 @@ function pintarRecomendadas() {
           '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
           '<span class="rec-tipo">' + tipo + '</span>' +
-          '<span class="rec-de">De ' + escapar(it.de || 'AnnyPlay') + '</span>' +
+          '<span class="rec-de">Compartido · ' + escapar(it.de || 'AnnyPlay') + '</span>' +
         '</span>' +
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
@@ -2517,6 +2521,7 @@ function iniciar() {
     else { pintarContinuar(); pintarRecomendadas(); }
   });
   window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
+  setInterval(function () { if (!document.hidden) pintarRecomendadas(); }, 20000);
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();
@@ -2573,14 +2578,14 @@ function iniciar() {
   if (plCompartir) plCompartir.addEventListener('click', function () {
     if (!estado.metaVideo) return;
     if (!window.ApCuenta || !window.ApCuenta.recomendar) return;
-    const tipoRec = estado.metaVideo.tipo === 'serie' ? 'serie' : 'pelicula';
+    const tipoRec = estado.metaVideo.tipo === 'tv' ? 'tv' : (estado.metaVideo.tipo === 'serie' ? 'serie' : 'pelicula');
     window.ApCuenta.recomendar({
       url: estado.metaVideo.url,
       titulo: estado.metaVideo.titulo,
       caratula: estado.metaVideo.caratula,
       tipo: tipoRec
     }).then(function () {
-      mostrarAvisoPlayer('Recomendada para los demás ✓');
+      mostrarAvisoPlayer('Compartido con los demás ✓');
       pintarRecomendadas();
     }).catch(function () { mostrarAvisoPlayer('Inicia sesión para compartir'); });
   });
