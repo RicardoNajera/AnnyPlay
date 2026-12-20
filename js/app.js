@@ -545,6 +545,70 @@ function cargarMasPaquete() {
   });
 }
 
+const ICO_ACC = {
+  favorito: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>',
+  me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20z"/></svg>',
+  no_me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 4h10l2 9h-4l-1 7-6-7H7z"/></svg>',
+  ver_despues: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  eliminar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'
+};
+
+function pintarAccionesFicha(item) {
+  const caja = $('#detAcciones');
+  if (!caja) return;
+  if (!item || !item.url) {
+    caja.hidden = true;
+    caja.innerHTML = '';
+    estado.itemActual = null;
+    return;
+  }
+  estado.itemActual = item;
+  caja.hidden = false;
+  caja.innerHTML = '';
+  const botones = {};
+  ['favorito', 'me_gusta', 'no_me_gusta', 'ver_despues'].forEach(function (lista) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'det-acc' + (lista === 'no_me_gusta' ? '' : '');
+    b.title = lista.replace('_', ' ');
+    b.innerHTML = ICO_ACC[lista];
+    b.addEventListener('click', function () {
+      if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+      window.ApCuenta.toggleLista(item, lista).then(function (d) {
+        if (!d || !d.estados) return;
+        Object.keys(botones).forEach(function (k) {
+          botones[k].classList.toggle('on', !!d.estados[k]);
+          botones[k].classList.toggle('rojo', k === 'no_me_gusta' && !!d.estados[k]);
+        });
+      }).catch(function () {});
+    });
+    botones[lista] = b;
+    caja.appendChild(b);
+  });
+  const bDel = document.createElement('button');
+  bDel.type = 'button';
+  bDel.className = 'det-acc eliminar';
+  bDel.title = 'Eliminar del historial';
+  bDel.innerHTML = ICO_ACC.eliminar;
+  bDel.addEventListener('click', function () {
+    if (!window.ApCuenta || !window.ApCuenta.eliminarHistorial) return;
+    window.ApCuenta.eliminarHistorial(item.url).then(function () {
+      ['favorito', 'me_gusta', 'no_me_gusta', 'ver_despues'].forEach(function (k) {
+        if (botones[k]) { botones[k].classList.remove('on', 'rojo'); }
+      });
+    }).catch(function () {});
+  });
+  caja.appendChild(bDel);
+  if (window.ApCuenta && window.ApCuenta.listasDe) {
+    window.ApCuenta.listasDe(item.url).then(function (e) {
+      Object.keys(botones).forEach(function (k) {
+        botones[k].classList.toggle('on', !!e[k]);
+        botones[k].classList.toggle('rojo', k === 'no_me_gusta' && !!e[k]);
+      });
+    }).catch(function () {});
+  }
+}
+
 function anioDeTitulo(texto) {
   const m = String(texto || '').match(/(19|20)\d{2}/);
   return m ? m[0] : '';
@@ -573,6 +637,12 @@ function abrirFichaPaquete(item) {
   $('#detTitulo').textContent = titulo;
   $('#detTipo').textContent = esSerie ? 'Serie' : 'Película';
   $('#detMeta').textContent = anio || '';
+  pintarAccionesFicha({
+    url: esSerie ? ('serie:' + (item.id || titulo)) : (item.stream_url || ''),
+    tipo: esSerie ? 'serie' : (estado.seccionActual === 'tv' ? 'tv' : 'pelicula'),
+    titulo: titulo,
+    caratula: item.caratula || ''
+  });
   pintarHeroTrailer(null);
   $('#detTmdb').innerHTML = '<div class="det-cargando">Cargando ficha…</div>';
   const caja = $('#detTemporadas');
@@ -1802,6 +1872,12 @@ function abrirFicha(res) {
     $('#detTitulo').textContent = item.titulo || res.titulo || '';
     $('#detMeta').textContent = [item.anio, res.categoria].filter(Boolean).join(' · ');
     $('#detTipo').textContent = item.temporadas ? 'Serie' : 'Título';
+    pintarAccionesFicha({
+      url: item.url || item.temporadas ? (item.url || ('serie:' + (item.titulo || res.titulo || ''))) : '',
+      tipo: item.temporadas ? 'serie' : (estado.seccionActual === 'tv' ? 'tv' : 'pelicula'),
+      titulo: item.titulo || res.titulo || '',
+      caratula: item.caratula || res.caratula || ''
+    });
 
     if (item.caratula) poster.src = item.caratula;
 
@@ -1839,6 +1915,9 @@ function abrirFicha(res) {
 }
 
 function cerrarDetalle() {
+  const acc = $('#detAcciones');
+  if (acc) { acc.hidden = true; acc.innerHTML = ''; }
+  estado.itemActual = null;
   cerrarCine();
   $('#detalle').hidden = true;
   $('#detTmdb').innerHTML = '';
@@ -1940,7 +2019,7 @@ function tipoReproduccion(url) {
   return 'pelicula';
 }
 
-function reproducir(url, titulo) {
+function reproducir(url, titulo, inicio) {
   if (!url) return;
   const video = $('#video');
   const cont = $('#player');
@@ -1972,6 +2051,7 @@ function reproducir(url, titulo) {
     caratula: estado.caratulaActual || ''
   };
   estado.ultimoReporte = performance.now();
+  estado.inicioVideo = inicio || 0;
   if (window.ApCuenta && window.ApCuenta.reportar) {
     window.ApCuenta.reportar({
       tipo: estado.metaVideo.tipo,
@@ -2082,6 +2162,12 @@ function prepararPlayer() {
   }, 12000);
   video.addEventListener('pause', reportarAvance);
   video.addEventListener('ended', reportarAvance);
+  video.addEventListener('loadedmetadata', function () {
+    if (estado.inicioVideo > 5 && isFinite(video.duration)) {
+      try { video.currentTime = Math.min(estado.inicioVideo, Math.max(0, video.duration - 5)); } catch (e) {}
+    }
+    estado.inicioVideo = 0;
+  });
 
   $('#plPantalla').addEventListener('click', function () {
     if (document.fullscreenElement === cont) {

@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=44">
+<link rel="stylesheet" href="css/app.css?v=45">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -94,6 +94,7 @@
         </div>
       </div>
     </div>
+    <div class="det-acciones" id="detAcciones" hidden></div>
     <div id="detTmdb"></div>
     <div class="det-temps" id="detTemporadas"></div>
   </div>
@@ -133,6 +134,22 @@
     <input class="cine-barra" id="cineBarra" type="range" min="0" max="1000" value="0" step="1" aria-label="Progreso">
     <span class="cine-tiempo" id="cineTotal">0:00</span>
     <button class="cine-btn" id="cineMute" type="button" aria-label="Sonido">🔊</button>
+  </div>
+</div>
+
+<div class="intro" id="intro" hidden>
+  <div class="intro-box">
+    <div class="intro-logo">Anny<span>Play</span></div>
+    <div class="intro-slide" id="introSlide">
+      <div class="intro-ico" id="introIco">🔍</div>
+      <h2 class="intro-titulo" id="introTitulo"></h2>
+      <p class="intro-texto" id="introTexto"></p>
+    </div>
+    <div class="intro-puntos" id="introPuntos"></div>
+    <div class="intro-botones">
+      <button class="cuenta-btn" id="introProbar" type="button">Probar el buscador</button>
+      <button class="cuenta-link" id="introSaltar" type="button">Saltar</button>
+    </div>
   </div>
 </div>
 
@@ -178,7 +195,7 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=57"></script>
-<script src="js/cuenta.js?v=4"></script>
+<script src="js/app.js?v=58"></script>
+<script src="js/cuenta.js?v=5"></script>
 </body>
 </html>

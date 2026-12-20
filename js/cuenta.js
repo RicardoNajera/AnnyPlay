@@ -124,10 +124,92 @@
       guardar();
       cerrarOverlay();
       activarLatido();
+      maybeMostrarIntro();
     }).catch(function (err) {
       $('#cuentaMsg').textContent = (err && err.message) || 'No se pudo seleccionar';
       mostrarOverlay('entrar');
     });
+  }
+
+  const INTRO_SLIDES = [
+    { ico: '🧠', titulo: 'No es un buscador común', texto: 'Entiende lo que pides como se lo dirías a un amigo: “películas de terror de los 90 que den miedo de verdad”.' },
+    { ico: '🎤', titulo: 'Habla y listo', texto: 'Toca el micrófono, di lo que quieras ver y AnnyPlay lo transcribe y busca por ti. También funciona escribiendo.' },
+    { ico: '🎬', titulo: 'Con tráiler y dónde verla', texto: 'Cada película o serie abre su ficha con tráiler en español, plataformas, reparto… y tu historial propio.' }
+  ];
+  let introTimer = null;
+
+  function pararIntro() {
+    if (introTimer) { clearInterval(introTimer); introTimer = null; }
+    const box = $('#intro');
+    if (box) box.hidden = true;
+  }
+
+  function pintarIntroSlide(indice) {
+    const s = INTRO_SLIDES[indice % INTRO_SLIDES.length];
+    const slide = $('#introSlide');
+    if (!slide) return;
+    $('#introIco').textContent = s.ico;
+    $('#introTitulo').textContent = s.titulo;
+    $('#introTexto').textContent = s.texto;
+    slide.style.animation = 'none';
+    void slide.offsetWidth;
+    slide.style.animation = '';
+    const puntos = $('#introPuntos');
+    if (puntos) {
+      for (let i = 0; i < puntos.children.length; i++) {
+        puntos.children[i].classList.toggle('on', i === indice % INTRO_SLIDES.length);
+      }
+    }
+  }
+
+  function maybeMostrarIntro() {
+    let visto = false;
+    try { visto = localStorage.getItem('annyplay.intro') === '1'; } catch (e) {}
+    if (visto) return;
+    const box = $('#intro');
+    if (!box || !sesion || !sesion.perfil) return;
+    const puntos = $('#introPuntos');
+    if (puntos && !puntos.children.length) {
+      INTRO_SLIDES.forEach(function () {
+        const p = document.createElement('i');
+        puntos.appendChild(p);
+      });
+    }
+    box.hidden = false;
+    let idx = 0;
+    pintarIntroSlide(0);
+    if (introTimer) clearInterval(introTimer);
+    introTimer = setInterval(function () { idx += 1; pintarIntroSlide(idx); }, 3600);
+  }
+
+  function cerrarIntro(abrirBuscador) {
+    try { localStorage.setItem('annyplay.intro', '1'); } catch (e) {}
+    pararIntro();
+    if (abrirBuscador && typeof window.abrirBuscar === 'function') window.abrirBuscar();
+  }
+
+  function toggleLista(item, lista) {
+    if (!sesion || !sesion.token) return Promise.reject();
+    return api('/lista', 'POST', {
+      token: sesion.token, lista: lista, url: item.url, titulo: item.titulo || '',
+      caratula: item.caratula || '', tipo: item.tipo || 'pelicula', accion: 'toggle'
+    });
+  }
+
+  function listasDe(url) {
+    if (!sesion || !sesion.token) return Promise.resolve({});
+    return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+      const e = {};
+      ['favorito', 'me_gusta', 'no_me_gusta', 'ver_despues'].forEach(function (l) {
+        e[l] = (((d.listas || {})[l]) || []).some(function (x) { return x.url === url; });
+      });
+      return e;
+    });
+  }
+
+  function eliminarHistorial(url) {
+    if (!sesion || !sesion.token) return Promise.reject();
+    return api('/historial/eliminar', 'POST', { token: sesion.token, url: url });
   }
 
   function activarLatido() {
@@ -154,7 +236,10 @@
     sesion: function () { return sesion; },
     credenciales: function () { return sesion && sesion.credenciales ? sesion.credenciales : null; },
     reportar: reportar,
-    api: api
+    api: api,
+    toggleLista: toggleLista,
+    listasDe: listasDe,
+    eliminarHistorial: eliminarHistorial
   };
   function cerrarSesion() {
     const tok = sesion && sesion.token;
@@ -218,9 +303,17 @@
       fila.className = 'perfil-inv';
       const nom = document.createElement('span');
       nom.className = 'perfil-nombre';
-      nom.textContent = p.nombre + (p.bloqueado ? ' (bloqueado)' : '');
+      const hasta = Number(p.bloqueado_hasta || 0);
+      nom.textContent = p.nombre + (p.bloqueado ? (hasta > Date.now() / 1000 ? ' (temporal)' : ' (bloqueado)') : '');
       const info = document.createElement('small');
       info.textContent = (p.minutos || 0) + ' min · ' + (p.vistos || 0) + ' vistos';
+      const bTemp = document.createElement('button');
+      bTemp.type = 'button'; bTemp.textContent = '⏳'; bTemp.title = 'Bloqueo temporal (horas)';
+      bTemp.addEventListener('click', function () {
+        const h = window.prompt('¿Cuántas horas bloquear a ' + p.nombre + '?', '24');
+        if (!h) return;
+        api('/perfil/bloquear', 'POST', { token: sesion.token, perfil_id: p.id, horas: Number(h) }).then(function () { abrirPerfil(); }).catch(function () {});
+      });
       const bEd = document.createElement('button');
       bEd.type = 'button'; bEd.textContent = '✎'; bEd.title = 'Renombrar';
       bEd.addEventListener('click', function () { renombrarInvitado(p); });
@@ -230,7 +323,7 @@
       const bDel = document.createElement('button');
       bDel.type = 'button'; bDel.textContent = '🗑'; bDel.title = 'Eliminar';
       bDel.addEventListener('click', function () { eliminarInvitado(p); });
-      fila.appendChild(nom); fila.appendChild(info); fila.appendChild(bEd); fila.appendChild(bBl); fila.appendChild(bDel);
+      fila.appendChild(nom); fila.appendChild(info); fila.appendChild(bTemp); fila.appendChild(bEd); fila.appendChild(bBl); fila.appendChild(bDel);
       caja.appendChild(fila);
     });
     if (!caja.children.length) {
@@ -240,7 +333,71 @@
       caja.appendChild(vacio);
     }
   }
-  function pintarHistorial(d) {
+  function etiquetaTipo(tipo) {
+    return tipo === 'tv' ? 'TV' : tipo === 'serie' ? 'Serie' : 'Película';
+  }
+
+  function filaPerfil(h, opciones) {
+    const it = document.createElement('div');
+    it.className = 'perfil-hist-item';
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = h.caratula || '';
+    img.addEventListener('error', function () {
+      if (img.dataset.fb) return;
+      img.dataset.fb = '1';
+      img.src = 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2234%22 height=%2250%22%3E%3Crect width=%2234%22 height=%2250%22 fill=%22%23151b26%22/%3E%3C/svg%3E';
+    });
+    const txt = document.createElement('div');
+    txt.style.flex = '1';
+    txt.style.minWidth = '0';
+    const t = document.createElement('div');
+    t.className = 'ph-t';
+    t.textContent = h.titulo || 'Sin título';
+    const m = document.createElement('div');
+    m.className = 'ph-m';
+    m.textContent = opciones.meta || '';
+    txt.appendChild(t);
+    txt.appendChild(m);
+    if (opciones.progreso != null) {
+      const barra = document.createElement('div');
+      barra.className = 'perfil-hist-barra';
+      const relleno = document.createElement('i');
+      relleno.style.width = Math.max(2, Math.min(100, opciones.progreso)) + '%';
+      barra.appendChild(relleno);
+      txt.appendChild(barra);
+    }
+    it.appendChild(img);
+    it.appendChild(txt);
+    if (opciones.play != null) {
+      const bp = document.createElement('button');
+      bp.type = 'button';
+      bp.className = 'ph-play';
+      bp.textContent = '▶';
+      bp.title = 'Reproducir';
+      bp.addEventListener('click', function () {
+        const box = $('#perfilSheet');
+        if (box) box.hidden = true;
+        if (typeof window.reproducir === 'function') window.reproducir(h.url, h.titulo || '', opciones.play || 0);
+      });
+      it.appendChild(bp);
+    }
+    if (opciones.borrar) {
+      const bd = document.createElement('button');
+      bd.type = 'button';
+      bd.className = 'ph-del';
+      bd.textContent = '✕';
+      bd.title = 'Quitar';
+      bd.addEventListener('click', function () {
+        opciones.borrar().then(function () { abrirPerfil(); }).catch(function () {});
+      });
+      it.appendChild(bd);
+    }
+    return it;
+  }
+
+  function pintarHistorial(d, l) {
     const caja = $('#perfilHistorial');
     if (!caja) return;
     caja.innerHTML = '';
@@ -254,29 +411,62 @@
       tot.appendChild(chip);
     });
     caja.appendChild(tot);
-    const titulo = document.createElement('p');
-    titulo.className = 'tmdb-titulo';
-    titulo.textContent = 'Últimos vistos';
-    caja.appendChild(titulo);
-    (d && d.ultimos ? d.ultimos : []).slice(0, 12).forEach(function (h) {
-      const it = document.createElement('div');
-      it.className = 'perfil-hist-item';
-      const img = document.createElement('img');
-      img.loading = 'lazy';
-      img.alt = '';
-      img.src = h.caratula || '';
-      img.addEventListener('error', function () { if (img.dataset.fb) return; img.dataset.fb = '1'; img.src = 'data:image/svg+xml;charset=utf-8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2234%22 height=%2250%22%3E%3Crect width=%2234%22 height=%2250%22 fill=%22%23151b26%22/%3E%3C/svg%3E'; });
-      const txt = document.createElement('div');
-      const t = document.createElement('div');
-      t.className = 'ph-t';
-      t.textContent = h.titulo || 'Sin título';
-      const m = document.createElement('div');
-      m.className = 'ph-m';
-      m.textContent = (h.tipo === 'tv' ? 'TV' : h.tipo === 'serie' ? 'Serie' : 'Película') + ' · ' + Math.round((h.segundos || 0) / 60) + ' min';
-      txt.appendChild(t); txt.appendChild(m);
-      it.appendChild(img); it.appendChild(txt);
-      caja.appendChild(it);
+
+    const continuar = (l && l.continuar) || [];
+    if (continuar.length) {
+      const titulo = document.createElement('p');
+      titulo.className = 'tmdb-titulo';
+      titulo.textContent = 'Continuar viendo';
+      caja.appendChild(titulo);
+      continuar.forEach(function (h) {
+        const pct = h.duracion > 0 ? (h.posicion / h.duracion) * 100 : 0;
+        caja.appendChild(filaPerfil(h, {
+          meta: etiquetaTipo(h.tipo) + ' · faltan ' + h.restante + ' min',
+          progreso: pct,
+          play: h.posicion,
+          borrar: function () { return api('/historial/eliminar', 'POST', { token: sesion.token, url: h.url }); }
+        }));
+      });
+    }
+
+    const grupos = [
+      ['favorito', 'Favoritos'],
+      ['me_gusta', 'Me gusta'],
+      ['ver_despues', 'Ver después'],
+      ['no_me_gusta', 'No me gusta']
+    ];
+    grupos.forEach(function (g) {
+      const items = (l && l.listas && l.listas[g[0]]) || [];
+      if (!items.length) return;
+      const titulo = document.createElement('p');
+      titulo.className = 'tmdb-titulo';
+      titulo.textContent = g[1] + ' (' + items.length + ')';
+      caja.appendChild(titulo);
+      items.forEach(function (h) {
+        caja.appendChild(filaPerfil(h, {
+          meta: etiquetaTipo(h.tipo),
+          play: 0,
+          borrar: function () {
+            return api('/lista', 'POST', { token: sesion.token, lista: g[0], url: h.url, accion: 'quitar' });
+          }
+        }));
+      });
     });
+
+    const ultimos = (d && d.ultimos) ? d.ultimos : [];
+    if (ultimos.length) {
+      const titulo = document.createElement('p');
+      titulo.className = 'tmdb-titulo';
+      titulo.textContent = 'Últimos vistos';
+      caja.appendChild(titulo);
+      ultimos.slice(0, 12).forEach(function (h) {
+        caja.appendChild(filaPerfil(h, {
+          meta: etiquetaTipo(h.tipo) + ' · ' + Math.round((h.segundos || 0) / 60) + ' min',
+          play: (h.posicion > 15 ? h.posicion : 0),
+          borrar: function () { return api('/historial/eliminar', 'POST', { token: sesion.token, url: h.url }); }
+        }));
+      });
+    }
   }
 
   function abrirPerfil() {
@@ -293,8 +483,11 @@
     api('/cuenta/perfiles', 'GET', null, { token: sesion.token }).then(function (d) {
       if (sesion.perfil.tipo === 'dueno') pintarInvitados(d.perfiles || []);
     }).catch(function () {});
-    api('/historial', 'GET', null, { token: sesion.token }).then(function (d) { pintarHistorial(d); })
-      .catch(function () { $('#perfilHistorial').innerHTML = '<div class="det-cargando">Sin historial</div>'; });
+    api('/historial', 'GET', null, { token: sesion.token }).then(function (d) {
+      api('/listas', 'GET', null, { token: sesion.token }).then(function (l) {
+        pintarHistorial(d, l);
+      }).catch(function () { pintarHistorial(d, null); });
+    }).catch(function () { $('#perfilHistorial').innerHTML = '<div class="det-cargando">Sin historial</div>'; });
   }
 
   function iniciarCuenta() {
@@ -323,10 +516,12 @@
     const salir = $('#perfilSalir'); if (salir) salir.addEventListener('click', cerrarSesion);
     const guardarNom = $('#perfilGuardarNombre'); if (guardarNom) guardarNom.addEventListener('click', guardarNombrePerfil);
     const crearInv = $('#perfilCrearInvitado'); if (crearInv) crearInv.addEventListener('click', crearInvitado);
+    const introProbar = $('#introProbar'); if (introProbar) introProbar.addEventListener('click', function () { cerrarIntro(true); });
+    const introSaltar = $('#introSaltar'); if (introSaltar) introSaltar.addEventListener('click', function () { cerrarIntro(false); });
     if (sesion && sesion.token && sesion.perfil) {
       api('/cuenta/latido', 'POST', { token: sesion.token }).then(function (d) {
         if (d && d.perfil_id === null) mostrarOverlay('entrar');
-        else activarLatido();
+        else { activarLatido(); maybeMostrarIntro(); }
       }).catch(function () { mostrarOverlay('entrar'); });
     } else {
       mostrarOverlay('entrar');
