@@ -78,7 +78,8 @@ const estado = {
   heroTimer: null,
   carruselRaf: null,
   carruselPausaHasta: 0,
-  heroSwiped: false
+  heroSwiped: false,
+  carruselDir: 1
 };
 
 function escapar(t) {
@@ -345,6 +346,40 @@ function verCategoriasSeccion(seccion) {
 
 function iniciarCarrusel(caja) {
   if (!caja) return;
+  estado.carruselDir = 1;
+  let presionado = false;
+  let scrollIni = 0;
+  let xIni = 0;
+  let pausaHasta = 0;
+  const coord = function (ev) {
+    if (ev.touches && ev.touches[0]) return ev.touches[0].clientX;
+    if (ev.changedTouches && ev.changedTouches[0]) return ev.changedTouches[0].clientX;
+    return ev.clientX || 0;
+  };
+  const bajar = function (ev) {
+    presionado = true;
+    scrollIni = caja.scrollLeft;
+    xIni = coord(ev);
+  };
+  const subir = function (ev) {
+    if (!presionado) return;
+    presionado = false;
+    const xFin = coord(ev);
+    const movido = caja.scrollLeft - scrollIni;
+    if (Math.abs(movido) > 6) estado.carruselDir = movido > 0 ? 1 : -1;
+    else if (Math.abs(xFin - xIni) > 18) estado.carruselDir = (xFin - xIni) < 0 ? 1 : -1;
+    pausaHasta = performance.now() + 140;
+  };
+  caja.ontouchstart = bajar;
+  caja.ontouchend = subir;
+  caja.ontouchcancel = subir;
+  caja.onpointerdown = function (ev) { if (ev.pointerType === 'mouse') bajar(ev); };
+  caja.onpointerup = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
+  caja.onpointercancel = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
+  caja.onwheel = function (ev) {
+    if (Math.abs(ev.deltaX) > 2) estado.carruselDir = ev.deltaX > 0 ? 1 : -1;
+    pausaHasta = performance.now() + 200;
+  };
   caja.onscroll = function () {
     const mitad = caja.scrollWidth / 2;
     if (mitad <= 0) return;
@@ -357,11 +392,13 @@ function iniciarCarrusel(caja) {
     const ahora = performance.now();
     const dt = Math.min(80, ahora - ultimo);
     ultimo = ahora;
+    if (presionado || ahora < pausaHasta) return;
     if (document.hidden || !caja.isConnected || caja.hidden) return;
     const mitad = caja.scrollWidth / 2;
     if (mitad <= 0) return;
-    caja.scrollLeft += 0.02 * dt;
+    caja.scrollLeft += (estado.carruselDir || 1) * 0.02 * dt;
     if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
+    else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
   };
   if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
   estado.carruselRaf = requestAnimationFrame(paso);
