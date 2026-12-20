@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -87,8 +87,16 @@
   </div>
 </div>
 
+<div class="cine" id="cine" hidden>
+  <iframe id="cineFrame" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
+  <div class="cine-top">
+    <span class="cine-titulo" id="cineTitulo"></span>
+    <button class="cine-cerrar" id="cineCerrar" type="button" aria-label="Cerrar">✕</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/app.js?v=23"></script>
 </body>
 </html>

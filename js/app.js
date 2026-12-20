@@ -554,7 +554,9 @@ function prepararAsistente() {
     }
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && asistenteVisible()) cerrarAsistente();
+    if (e.key !== 'Escape') return;
+    if (!$('#cine').hidden) { cerrarCine(); return; }
+    if (asistenteVisible()) cerrarAsistente();
   });
 }
 
@@ -798,11 +800,15 @@ function pintarTmdb(info) {
   if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
 
   if (info.trailer) {
-    html += '<button class="trailer" id="btnTrailer" type="button">' +
-      '<img src="https://i.ytimg.com/vi/' + escapar(info.trailer) + '/hqdefault.jpg" alt="">' +
-      '<span class="trailer-play">▶</span>' +
-      '<span class="trailer-txt">Ver tráiler</span>' +
-      '</button>';
+    html += '<div class="hero-trailer" id="heroTrailer" role="button" aria-label="Ver tráiler">' +
+      '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(info.trailer) +
+      '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(info.trailer) +
+      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1" allow="autoplay; encrypted-media" loading="lazy"></iframe>' +
+      '<span class="hero-trailer-play">▶ Ver tráiler completo</span>' +
+      '<span class="hero-trailer-tag">TRÁILER</span>' +
+      '</div>';
+  } else if (info.imagenes.length) {
+    html += '<div class="hero-trailer solo-imagen"><img src="' + escapar(info.imagenes[0]) + '" alt=""></div>';
   }
 
   if (info.plataforma) {
@@ -847,17 +853,25 @@ function pintarTmdb(info) {
 
   caja.innerHTML = html;
 
-  const botonTrailer = caja.querySelector('#btnTrailer');
+  const botonTrailer = caja.querySelector('#heroTrailer');
   if (botonTrailer && info.trailer) {
     botonTrailer.addEventListener('click', function () {
-      const marco = document.createElement('div');
-      marco.className = 'trailer-marco';
-      marco.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(info.trailer) +
-        '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="' + escapar(info.trailerNombre || 'Tráiler') +
-        '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>';
-      botonTrailer.replaceWith(marco);
+      abrirCine(info.trailer, info.trailerNombre || 'Tráiler');
     });
   }
+}
+
+function abrirCine(clave, titulo) {
+  $('#cineTitulo').textContent = titulo || 'Tráiler';
+  $('#cineFrame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
+    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1';
+  $('#cine').hidden = false;
+}
+
+function cerrarCine() {
+  if ($('#cine').hidden) return;
+  $('#cineFrame').src = 'about:blank';
+  $('#cine').hidden = true;
 }
 
 function normalizarFicha(d) {
@@ -1206,6 +1220,7 @@ function iniciar() {
     if (e.target === $('#detalle')) cerrarDetalle();
   });
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
+  $('#cineCerrar').addEventListener('click', cerrarCine);
   $('#video').addEventListener('error', function () {
     const url = estado.urlActual;
     if (!url) return;
