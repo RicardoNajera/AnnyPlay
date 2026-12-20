@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=28">
+<link rel="stylesheet" href="css/app.css?v=29">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -29,17 +29,21 @@
       <h2 id="catTitulo"></h2>
       <span class="cat-info" id="catInfo"></span>
     </div>
-    <div class="proximamente" id="seccionVacio">
-      <div class="prox-icono">
-        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>
-      </div>
-      <h1 id="seccionTitulo">TV</h1>
-      <p>Próximamente</p>
+    <div class="hero-cat" id="seccionHero" hidden>
+      <button class="hero-cat-btn" id="seccionHeroBtn" type="button">
+        <img class="hero-cat-fondo" id="seccionHeroFondo" alt="">
+        <span class="hero-cat-velo"></span>
+        <span class="hero-cat-info">
+          <img class="hero-cat-logo" id="seccionHeroLogo" alt="">
+          <span class="hero-cat-nombre" id="seccionHeroNombre"></span>
+          <span class="hero-cat-pista">Toca para explorar</span>
+        </span>
+      </button>
     </div>
     <div class="carrusel" id="seccionCarrusel" hidden>
       <div class="carrusel-pista" id="seccionCarruselPista"></div>
     </div>
-    <div class="cat-grandes" id="seccionCategorias" hidden></div>
+    <div class="cat-tiles" id="seccionCategorias" hidden></div>
     <div class="grid" id="seccionItems" hidden></div>
     <div class="sentinel" id="seccionSentinel" hidden></div>
   </section>
@@ -131,6 +135,6 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=39"></script>
+<script src="js/app.js?v=40"></script>
 </body>
 </html>
