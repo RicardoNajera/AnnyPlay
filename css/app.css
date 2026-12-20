@@ -324,6 +324,18 @@ main{min-height:calc(100vh - 62px)}
 .salir-botones{display:flex;gap:10px;width:100%;margin-top:6px}
 .salir-btn{flex:1;padding:10px 12px;border-radius:12px;border:1px solid #22324a;background:#111b2a;color:#dbe9fb;font:inherit;font-weight:800;font-size:.8rem;cursor:pointer}
 .salir-btn.salir{background:linear-gradient(180deg,#38bdf8,#0ea5e9);border-color:transparent;color:#04121e}
+@keyframes apFade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.aparecer{animation:apFade .22s ease both}
+@keyframes esqBrillo{to{background-position:-200% 0}}
+.esqueleto{pointer-events:none}
+.esq-cuadro,.esqueleto .esq-linea,.esqueleto.card-poster,.esqueleto.tvc-ico{background:linear-gradient(100deg,#101826 30%,#1b283c 50%,#101826 70%);background-size:200% 100%;animation:esqBrillo 1.15s linear infinite;border-color:#16202f}
+.esq-cuadro{display:block;width:44px;height:44px;border-radius:10px;border:1px solid #1c2432}
+.tvc-ico.esq-cuadro{width:50px;height:50px}
+.card-poster.esq-cuadro{width:100%;aspect-ratio:2/3;height:auto;border-radius:12px}
+.esq-linea{display:block;height:10px;border-radius:6px;margin-top:8px;width:82%}
+.esq-linea.corta{width:46%;height:8px;margin-top:6px}
+.esqueleto .tvc-txt{display:flex;flex-direction:column;gap:2px}
+#seccionItems.aparecer{animation:apFade .2s ease both}
 button,a,.card,.tv-canal,.cont-card,.rec-abrir,.det-acc,.cat-tile,.tv-card,.tv-canal,.carrusel-item{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cuenta-box input,.perfil-fila input{height:44px;border-radius:12px;border:1px solid #232b3a;background:#0e141d;color:#eef1f6;font:inherit;font-size:.95rem;padding:0 14px;outline:none;width:100%}
 .cuenta-box input:focus,.perfil-fila input:focus{border-color:#38bdf8}

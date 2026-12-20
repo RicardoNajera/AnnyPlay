@@ -316,7 +316,7 @@ function verCategoriasSeccion(seccion) {
   const hero = $('#seccionHero');
   const itemsGrid = $('#seccionItems');
   const sent = $('#seccionSentinel');
-  if (itemsGrid) { itemsGrid.innerHTML = ''; itemsGrid.hidden = true; }
+  if (itemsGrid) { itemsGrid.innerHTML = ''; itemsGrid.hidden = true; itemsGrid.classList.remove('tv-canales'); }
   if (catGrid) { catGrid.innerHTML = ''; catGrid.hidden = true; }
   if (pista) pista.innerHTML = '';
   if (carrusel) carrusel.hidden = true;
@@ -327,8 +327,23 @@ function verCategoriasSeccion(seccion) {
   pintarContinuar();
   pintarRecomendadas();
   pintarGuardados();
+  if (estado.paqSecciones && (Date.now() - estado.paqTs) < 300000) {
+    aplicarCategoriasSeccion(seccion, estado.paqSecciones);
+    return;
+  }
+  mostrarEsqueletoCategorias(seccion);
   seccionesPaquete().then(function (d) {
     if (estado.seccionActual !== seccion || estado.vistaBuscar) return;
+    aplicarCategoriasSeccion(seccion, d);
+  }).catch(function () { quitarEsqueletoCategorias(); });
+}
+
+function aplicarCategoriasSeccion(seccion, d) {
+  quitarEsqueletoCategorias();
+  const catGrid = $('#seccionCategorias');
+  const carrusel = $('#seccionCarrusel');
+  const hero = $('#seccionHero');
+  const pista = $('#seccionCarruselPista');
     const sec = (d.secciones || []).find(function (s) { return s.seccion === seccion; });
     const cats = sec ? (sec.categorias || []) : [];
     if (!cats.length) return;
@@ -447,7 +462,8 @@ function verCategoriasSeccion(seccion) {
       catGrid.appendChild(fragG);
       catGrid.hidden = false;
     }
-  }).catch(function () {});
+  if (catGrid && !catGrid.hidden) { catGrid.classList.remove('aparecer'); void catGrid.offsetWidth; catGrid.classList.add('aparecer'); }
+  if (hero && !hero.hidden) { hero.classList.remove('aparecer'); void hero.offsetWidth; hero.classList.add('aparecer'); }
 }
 
 function iniciarCarrusel(caja) {
@@ -555,6 +571,40 @@ function iniciarCarrusel(caja) {
 }
 
 const PAQ_CACHE = new Map();
+
+function mostrarEsqueletoCategorias(seccion) {
+  const catGrid = $('#seccionCategorias');
+  if (!catGrid || seccion === 'tv') return;
+  let html = '';
+  for (let i = 0; i < 8; i++) html += '<div class="cat-tile esqueleto"><span class="esq-cuadro"></span><span class="esq-linea"></span></div>';
+  catGrid.innerHTML = html;
+  catGrid.hidden = false;
+}
+
+function quitarEsqueletoCategorias() {
+  const catGrid = $('#seccionCategorias');
+  if (!catGrid) return;
+  catGrid.querySelectorAll('.esqueleto').forEach(function (e) { e.remove(); });
+}
+
+function mostrarEsqueletoItems(esTvLista) {
+  const grid = $('#seccionItems');
+  if (!grid) return;
+  let html = '';
+  if (esTvLista) {
+    for (let i = 0; i < 8; i++) html += '<div class="tv-canal esqueleto"><span class="tvc-ico esq-cuadro"></span><span class="tvc-txt"><span class="esq-linea"></span><span class="esq-linea corta"></span></span></div>';
+  } else {
+    for (let i = 0; i < 12; i++) html += '<div class="card esqueleto"><span class="card-poster esq-cuadro"></span><span class="esq-linea"></span></div>';
+  }
+  grid.innerHTML = html;
+}
+
+function quitarEsqueletoItems() {
+  const grid = $('#seccionItems');
+  if (!grid) return;
+  if (grid.querySelector('.esqueleto')) grid.innerHTML = '';
+}
+
 let GUARDADOS_URLS = {};
 
 function alternarGuardadoItem(it, tipo, btn) {
@@ -572,6 +622,10 @@ function alternarGuardadoItem(it, tipo, btn) {
 function pintarCardsPaquete(lista, base, esTvLista) {
   const grid = $('#seccionItems');
   if (!grid || !lista.length) return;
+  if (base === 0) {
+    quitarEsqueletoItems();
+    grid.classList.remove('aparecer'); void grid.offsetWidth; grid.classList.add('aparecer');
+  }
   const frag = document.createDocumentFragment();
   lista.forEach(function (it, k) {
     const idx = base + k;
@@ -661,6 +715,7 @@ function verCategoriaSeccion(seccion, cat, sinHist) {
     estado.paq.fin = !cache.hay_mas;
     if (inf) inf.textContent = fmtNum(estado.paq.desde) + ' de ' + fmtNum(estado.paq.total) + ' ítems';
   }
+  if (!cache) mostrarEsqueletoItems(seccion === 'tv');
   observarPaquete();
   if (!estado.paq.fin) cargarMasPaquete();
 }
@@ -2619,8 +2674,14 @@ function pintarContinuar() {
     if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
     const guardadosUrls = {};
     (((d && d.listas) || {}).ver_despues || []).forEach(function (x) { guardadosUrls[x.url] = true; });
-    if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
-    pista.innerHTML = '';
+    if (!items.length) {
+      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
+      pista.dataset.firma = '';
+      return;
+    }
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
+    if (pista.dataset.firma === firma && !fila.hidden) return;
+    pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const esTv = it.tipo === 'tv' || it.vivo;
@@ -2663,7 +2724,7 @@ function pintarContinuar() {
       });
       frag.appendChild(card);
     });
-    pista.appendChild(frag);
+    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
     fila.hidden = false;
   }).catch(function () { fila.hidden = true; });
 }
@@ -2680,8 +2741,14 @@ function pintarRecomendadas() {
     const items = ((d && d.recomendadas) || []).filter(function (it) {
       return permitidos.indexOf(it.tipo) >= 0;
     });
-    if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
-    pista.innerHTML = '';
+    if (!items.length) {
+      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
+      pista.dataset.firma = '';
+      return;
+    }
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
+    if (pista.dataset.firma === firma && !fila.hidden) return;
+    pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
@@ -2718,7 +2785,7 @@ function pintarRecomendadas() {
       card.appendChild(guardar);
       frag.appendChild(card);
     });
-    pista.appendChild(frag);
+    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
     fila.hidden = false;
   }).catch(function () { fila.hidden = true; });
 }
@@ -2735,8 +2802,14 @@ function pintarGuardados() {
     GUARDADOS_URLS = {};
     (lista || []).forEach(function (x) { if (x && x.url) GUARDADOS_URLS[x.url] = true; });
     const items = (lista || []).filter(function (it) { return permitidos.indexOf(it.tipo || 'pelicula') >= 0; });
-    if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
-    pista.innerHTML = '';
+    if (!items.length) {
+      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
+      pista.dataset.firma = '';
+      return;
+    }
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
+    if (pista.dataset.firma === firma && !fila.hidden) return;
+    pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
@@ -2772,7 +2845,7 @@ function pintarGuardados() {
       card.appendChild(quitar);
       frag.appendChild(card);
     });
-    pista.appendChild(frag);
+    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
     fila.hidden = false;
   }).catch(function () { fila.hidden = true; });
 }
