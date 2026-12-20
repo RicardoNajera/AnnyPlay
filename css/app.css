@@ -195,6 +195,20 @@ main{min-height:calc(100vh - 62px)}
 .cuenta-modo.on{border-color:rgba(56,189,248,.65);background:linear-gradient(180deg,rgba(56,189,248,.2),rgba(14,165,233,.08));color:#eaf6ff}
 .cuenta-modo.on small{color:#9fd8f5}
 #cuentaEntrar [hidden]{display:none}
+.expulsion{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(120% 80% at 50% 0%,rgba(20,34,56,.96),rgba(4,6,10,.98) 70%);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:expAparece .35s ease}
+.expulsion::before{content:"";position:absolute;left:50%;top:44%;width:460px;height:460px;margin:-230px 0 0 -230px;border-radius:50%;background:radial-gradient(circle,rgba(56,189,248,.16),transparent 65%);animation:expLatido 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes expAparece{from{opacity:0}to{opacity:1}}
+@keyframes expLatido{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+.expulsion[hidden]{display:none}
+.exp-box{position:relative;width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;background:rgba(10,14,20,.82);border:1px solid rgba(255,255,255,.1);border-radius:24px;padding:30px 22px 24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 26px 80px rgba(0,0,0,.65),0 0 0 1px rgba(56,189,248,.1);animation:expSube .4s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes expSube{from{transform:translateY(18px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+.exp-anillo{width:92px;height:92px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,rgba(56,189,248,.28),rgba(14,165,233,.08));border:1px solid rgba(56,189,248,.5);box-shadow:0 0 0 10px rgba(56,189,248,.06),0 0 34px rgba(56,189,248,.35);animation:expAnillo 2.4s ease-in-out infinite}
+@keyframes expAnillo{0%,100%{box-shadow:0 0 0 8px rgba(56,189,248,.06),0 0 24px rgba(56,189,248,.25)}50%{box-shadow:0 0 0 16px rgba(56,189,248,.04),0 0 44px rgba(56,189,248,.5)}}
+.exp-ico{font-size:2.1rem;line-height:1}
+.exp-etiqueta{margin:2px 0 0;font-size:.65rem;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:#7fa8c9}
+.exp-titulo{margin:0;font-size:1.3rem;font-weight:900;letter-spacing:.2px;color:#eef6ff}
+.exp-texto{margin:0 0 8px;font-size:.84rem;line-height:1.5;color:#9fb0c6}
+.exp-box .cuenta-btn{width:100%}
 .cuenta-box input,.perfil-fila input{height:44px;border-radius:12px;border:1px solid #232b3a;background:#0e141d;color:#eef1f6;font:inherit;font-size:.95rem;padding:0 14px;outline:none;width:100%}
 .cuenta-box input:focus,.perfil-fila input:focus{border-color:#38bdf8}
 #cuentaEntrar,#cuentaPerfiles{display:flex;flex-direction:column;gap:10px}

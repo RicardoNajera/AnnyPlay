@@ -231,16 +231,71 @@
     return api('/historial/eliminar', 'POST', { token: sesion.token, url: url });
   }
 
+  let ultimoModoExp = 'dueno';
+  let expulsionActiva = false;
+
+  function expulsar(motivo) {
+    if (expulsionActiva) return;
+    expulsionActiva = true;
+    const s = sesion;
+    const eraInvitado = !!(s && (s.modo === 'invitado' || (s.perfil && s.perfil.tipo !== 'dueno')));
+    if (s && s.modo) ultimoModoExp = s.modo;
+    sesion = null;
+    guardar();
+    if (latido) { clearInterval(latido); latido = null; }
+    try { if (typeof window.cerrarPlayer === 'function') window.cerrarPlayer(); } catch (e) {}
+    try {
+      const v = document.querySelector('#video');
+      if (v) { v.pause(); v.removeAttribute('src'); try { v.load(); } catch (e) {} }
+    } catch (e) {}
+    try { if (typeof window.cerrarDetalle === 'function') window.cerrarDetalle(); } catch (e) {}
+    try { cerrarOverlay(); } catch (e) {}
+    const sh = $('#perfilSheet'); if (sh) sh.hidden = true;
+    const textos = {
+      bloqueado: ['⏸', 'Acceso en pausa', 'La cuenta principal suspendió tu acceso por ahora. Cuando te reactive podrás entrar de nuevo con tu nombre.'],
+      eliminado: ['✦', 'Perfil retirado', 'La cuenta principal quitó este perfil. Si crees que es un error, pídele que te invite otra vez.'],
+      perfil: ['✦', 'Elige tu perfil', 'Selecciona de nuevo quién está viendo para continuar.'],
+      sesion: ['↺', 'Sesión cerrada', 'Tu sesión terminó. Vuelve a entrar para seguir disfrutando.']
+    };
+    const t = textos[motivo] || textos.sesion;
+    if ($('#expIco')) $('#expIco').textContent = t[0];
+    if ($('#expTitulo')) $('#expTitulo').textContent = t[1];
+    if ($('#expTexto')) $('#expTexto').textContent = t[2];
+    if ($('#expEtiqueta')) $('#expEtiqueta').textContent = eraInvitado ? 'Invitado · AnnyPlay' : 'AnnyPlay';
+    const exp = $('#expulsion'); if (exp) exp.hidden = false;
+    try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (e) {}
+  }
+
+  function latidoUnaVez() {
+    if (!sesion || !sesion.token) return Promise.resolve('expulsado');
+    return api('/cuenta/latido', 'POST', { token: sesion.token }).then(function (d) {
+      if (!sesion) return 'expulsado';
+      if (d && (d.estado === 'bloqueado' || d.estado === 'eliminado')) { expulsar(d.estado); return 'expulsado'; }
+      if (d && d.estado === 'sesion') { expulsar('sesion'); return 'expulsado'; }
+      if (d && d.perfil_id === null && sesion.perfil) { expulsar('perfil'); return 'expulsado'; }
+      if (d && d.perfil && sesion.perfil && d.perfil.nombre !== sesion.perfil.nombre) {
+        sesion.perfil.nombre = d.perfil.nombre;
+        guardar();
+        const sh = $('#perfilSheet');
+        if (sh && !sh.hidden) abrirPerfil();
+      }
+      return 'ok';
+    }).catch(function (err) {
+      if (err && /Sesión no válida/.test(err.message)) { expulsar('sesion'); return 'expulsado'; }
+      return 'error';
+    });
+  }
+
+  let latidoVisible = false;
+
   function activarLatido() {
     if (latido) clearInterval(latido);
-    latido = setInterval(function () {
-      if (!sesion) return;
-      api('/cuenta/latido', 'POST', { token: sesion.token }).then(function (d) {
-        if (d && d.perfil_id === null && sesion.perfil) { sesion.perfil = null; guardar(); mostrarOverlay('entrar'); }
-      }).catch(function (err) {
-        if (err && /Sesión no válida/.test(err.message)) { sesion = null; guardar(); mostrarOverlay('entrar'); }
-      });
-    }, 40000);
+    latido = setInterval(function () { latidoUnaVez(); }, 5000);
+    if (!latidoVisible) {
+      latidoVisible = true;
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) latidoUnaVez(); });
+      window.addEventListener('focus', function () { latidoUnaVez(); });
+    }
   }
 
   function reportar(meta) {
@@ -258,7 +313,8 @@
     api: api,
     toggleLista: toggleLista,
     listasDe: listasDe,
-    eliminarHistorial: eliminarHistorial
+    eliminarHistorial: eliminarHistorial,
+    revisar: function () { return latidoUnaVez(); }
   };
   function cerrarSesion() {
     const tok = sesion && sesion.token;
@@ -539,6 +595,13 @@
     }
     const invInput = $('#cuentaInvitado');
     if (invInput) invInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') entrar(); });
+    const expBtn = $('#expBtn');
+    if (expBtn) expBtn.addEventListener('click', function () {
+      const exp = $('#expulsion'); if (exp) exp.hidden = true;
+      expulsionActiva = false;
+      cambiarModo(ultimoModoExp === 'invitado' ? 'invitado' : 'dueno');
+      mostrarOverlay('entrar');
+    });
     const urlInput = $('#cuentaUrl');
     if (urlInput) {
       try { urlInput.value = localStorage.getItem('annyplay.m3u') || ''; } catch (e) {}
@@ -560,10 +623,10 @@
     const introProbar = $('#introProbar'); if (introProbar) introProbar.addEventListener('click', function () { cerrarIntro(true); });
     const introSaltar = $('#introSaltar'); if (introSaltar) introSaltar.addEventListener('click', function () { cerrarIntro(false); });
     if (sesion && sesion.token && sesion.perfil) {
-      api('/cuenta/latido', 'POST', { token: sesion.token }).then(function (d) {
-        if (d && d.perfil_id === null) mostrarOverlay('entrar');
-        else { activarLatido(); maybeMostrarIntro(); }
-      }).catch(function () { mostrarOverlay('entrar'); });
+      latidoUnaVez().then(function (res) {
+        if (res === 'ok') { activarLatido(); maybeMostrarIntro(); }
+        else if (res === 'error') mostrarOverlay('entrar');
+      });
     } else {
       mostrarOverlay('entrar');
     }

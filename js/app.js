@@ -2078,6 +2078,7 @@ function reproducir(url, titulo, inicio) {
   const p = video.play();
   if (p && p.catch) p.catch(function () {});
   mostrarControles();
+  if (window.ApCuenta && window.ApCuenta.revisar) window.ApCuenta.revisar();
 }
 
 function cerrarPlayer() {
