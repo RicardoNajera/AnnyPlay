@@ -778,6 +778,7 @@ function tmdbBuscar(titulo, anio) {
       const idioma = String(v.iso_639_1 || '').toLowerCase();
       if (idioma === 'es') puntos += 100;
       else if (idioma === 'en') puntos += 10;
+      if (idioma === 'es' && /latino|latam|latinoam|m[eé]xico|latin/i.test(String(v.name || ''))) puntos += 45;
       if (v.site === 'YouTube') puntos += 3;
       return { v: v, puntos: puntos };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
@@ -941,7 +942,8 @@ function pintarHeroTrailer(info) {
     estado.heroSilencio = false;
     estado.heroDesmuteado = false;
     arte.classList.remove('limpio', 'listo');
-    arte.innerHTML = '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
+    arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
+      '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>';
     arte.classList.remove('sin-arte');
     if (sitio === 'youtube') {
