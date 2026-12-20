@@ -1,4 +1,4 @@
-const CACHE = 'annyplay-v53';
+const CACHE = 'annyplay-v54';
 const ARCHIVOS = ['./', './index.html', './css/app.css', './js/app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
