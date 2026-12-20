@@ -619,6 +619,22 @@ function alternarGuardadoItem(it, tipo, btn) {
   }).catch(function () {});
 }
 
+function resolverUrlBusqueda(item) {
+  if (item.stream_url || item.url) return Promise.resolve({ url: item.stream_url || item.url, tipo: item.tipo || 'pelicula', caratula: item.caratula || '', titulo: item.titulo || '' });
+  if (!item.ruta_json) return Promise.resolve(null);
+  const archivo = String(item.ruta_json).split('/').pop();
+  const url = API + '/ficha/' + encodeURIComponent(item.categoria || 'peliculas') + '/' + encodeURIComponent(archivo) +
+    (item.indice ? '?indice=' + item.indice : '');
+  return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (datos) {
+    const norm = normalizarFicha(datos);
+    const tipoCat = String(item.categoria || '').toLowerCase().indexOf('serie') >= 0 ? 'serie' : 'pelicula';
+    if (norm.temporadas) {
+      return { url: 'serie:' + (norm.titulo || item.titulo || ''), tipo: 'serie', caratula: norm.caratula || item.caratula || '', titulo: norm.titulo || item.titulo || '' };
+    }
+    return { url: norm.url || '', tipo: tipoCat, caratula: norm.caratula || item.caratula || '', titulo: norm.titulo || item.titulo || '' };
+  }).catch(function () { return null; });
+}
+
 function pintarCardsPaquete(lista, base, esTvLista) {
   const grid = $('#seccionItems');
   if (!grid || !lista.length) return;
@@ -1464,7 +1480,17 @@ function pintarResultados(data, etiqueta) {
       if (ev.target && ev.target.closest && ev.target.closest('.mini-guardar')) {
         const btn = ev.target.closest('.mini-guardar');
         const tipoG = item.tipo || ((String(item.categoria || '').toLowerCase().indexOf('serie') >= 0) ? 'serie' : 'pelicula');
-        alternarGuardadoItem({ stream_url: item.stream_url || item.url || '', titulo: item.titulo, caratula: item.caratula, tipo: tipoG }, tipoG, btn);
+        if (item.stream_url || item.url) {
+          alternarGuardadoItem({ stream_url: item.stream_url || item.url, titulo: item.titulo, caratula: item.caratula, tipo: tipoG }, tipoG, btn);
+          return;
+        }
+        if (btn.dataset.cargando) return;
+        btn.dataset.cargando = '1';
+        resolverUrlBusqueda(item).then(function (res) {
+          delete btn.dataset.cargando;
+          if (!res || !res.url) return;
+          alternarGuardadoItem({ stream_url: res.url, titulo: res.titulo, caratula: res.caratula, tipo: res.tipo }, res.tipo, btn);
+        }).catch(function () { delete btn.dataset.cargando; });
         return;
       }
       abrirFicha(item);
