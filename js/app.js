@@ -345,24 +345,18 @@ function verCategoriasSeccion(seccion) {
 
 function iniciarCarrusel(caja) {
   if (!caja) return;
-  const pausar = function () { estado.carruselPausaHasta = Date.now() + 2600; };
-  caja.onpointerdown = pausar;
-  caja.ontouchstart = pausar;
-  caja.onwheel = pausar;
   caja.onscroll = function () {
-    if (Date.now() < (estado.carruselPausaHasta || 0)) {
-      const mitad = caja.scrollWidth / 2;
-      if (mitad > 0 && caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
-      else if (mitad > 0 && caja.scrollLeft < 0) caja.scrollLeft += mitad;
-    }
+    const mitad = caja.scrollWidth / 2;
+    if (mitad <= 0) return;
+    if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
+    else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
   };
   const paso = function () {
     estado.carruselRaf = requestAnimationFrame(paso);
-    if (Date.now() < (estado.carruselPausaHasta || 0)) return;
     if (document.hidden || !caja.isConnected || caja.hidden) return;
     const mitad = caja.scrollWidth / 2;
     if (mitad <= 0) return;
-    caja.scrollLeft += 0.55;
+    caja.scrollLeft += 0.95;
     if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
   };
   if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
