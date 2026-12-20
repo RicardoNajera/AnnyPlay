@@ -49,7 +49,11 @@ const estado = {
   fichaToken: 0,
   hls: null,
   ts: null,
-  urlActual: ''
+  urlActual: '',
+  media: null,
+  flujo: null,
+  trozos: [],
+  limiteVoz: null
 };
 
 function escapar(t) {
@@ -118,6 +122,86 @@ function cerrarBuscar() {
 function cancelarIA() {
   if (estado.timerIA) { clearTimeout(estado.timerIA); estado.timerIA = null; }
   if (estado.controlIA) { try { estado.controlIA.abort(); } catch (e) {} estado.controlIA = null; }
+}
+
+function soportaVoz() {
+  return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+}
+
+function detenerVoz() {
+  if (estado.limiteVoz) { clearTimeout(estado.limiteVoz); estado.limiteVoz = null; }
+  if (estado.media && estado.media.state === 'recording') {
+    try { estado.media.stop(); } catch (e) {}
+  }
+}
+
+function alternarVoz() {
+  const boton = $('#btnVoz');
+  if (estado.media && estado.media.state === 'recording') {
+    detenerVoz();
+    return;
+  }
+  if (!soportaVoz()) {
+    $('#estado').textContent = 'Este navegador no permite grabar audio';
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+  }).then(function (flujo) {
+    const tipos = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const opciones = {};
+    for (let i = 0; i < tipos.length; i++) {
+      if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(tipos[i])) {
+        opciones.mimeType = tipos[i];
+        break;
+      }
+    }
+    const rec = new window.MediaRecorder(flujo, opciones);
+    estado.trozos = [];
+    estado.flujo = flujo;
+    rec.addEventListener('dataavailable', function (e) {
+      if (e.data && e.data.size) estado.trozos.push(e.data);
+    });
+    rec.addEventListener('stop', function () {
+      const tipo = rec.mimeType || 'audio/webm';
+      const blob = new Blob(estado.trozos, { type: tipo });
+      estado.trozos = [];
+      estado.media = null;
+      if (estado.flujo) {
+        estado.flujo.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+        estado.flujo = null;
+      }
+      boton.classList.remove('grabando');
+      if (blob.size) enviarVoz(blob);
+    });
+    rec.start();
+    estado.media = rec;
+    boton.classList.add('grabando');
+    $('#estado').textContent = 'Escuchando… toca el micrófono para terminar';
+    estado.limiteVoz = setTimeout(detenerVoz, 15000);
+  }).catch(function () {
+    $('#estado').textContent = 'Permiso de micrófono denegado';
+  });
+}
+
+function enviarVoz(blob) {
+  $('#estado').textContent = 'Transcribiendo…';
+  const form = new FormData();
+  form.append('audio', blob, 'voz.webm');
+  fetch(API + '/transcribir', { method: 'POST', body: form })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      const texto = String((d && d.texto) || '').trim();
+      if (!texto) {
+        $('#estado').textContent = 'No se entendió el audio, intenta de nuevo';
+        return;
+      }
+      $('#q').value = texto;
+      ejecutarBusqueda(true);
+    })
+    .catch(function () {
+      $('#estado').textContent = 'No se pudo transcribir el audio';
+    });
 }
 
 function buscarPeticion(texto, profundo, signal) {
@@ -660,6 +744,7 @@ function iniciar() {
     }, true);
   }
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
+  $('#btnVoz').addEventListener('click', alternarVoz);
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;

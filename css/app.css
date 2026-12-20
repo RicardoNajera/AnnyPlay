@@ -25,6 +25,8 @@ main{min-height:calc(100vh - 62px)}
 .buscador input{flex:1;height:46px;border-radius:12px;border:1px solid #232b3a;background:#141a24;color:#eef1f6;font-size:1rem;padding:0 14px;outline:none}
 .buscador input:focus{border-color:#38bdf8}
 .buscador input::-webkit-search-cancel-button{display:none}
+.mic.grabando{background:#7f1d1d;color:#fff;border-color:#ef4444;animation:pulsoMic 1s ease-in-out infinite}
+@keyframes pulsoMic{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 8px rgba(239,68,68,0)}}
 
 .filtros{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
 .filtros::-webkit-scrollbar{display:none}
