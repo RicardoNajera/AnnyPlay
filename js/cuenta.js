@@ -32,6 +32,72 @@
     return id;
   }
 
+  function infoDispositivo() {
+    const nav = window.navigator || {};
+    const ua = nav.userAgent || '';
+    let navegador = '';
+    let version = '';
+    let plataforma = '';
+    let movil = false;
+    try {
+      const uad = nav.userAgentData;
+      if (uad) {
+        plataforma = uad.platform || '';
+        movil = !!uad.mobile;
+        const marcas = uad.brands || [];
+        if (marcas.length) {
+          navegador = String(marcas[marcas.length - 1].brand || '').split(' ')[0];
+          version = String(marcas[marcas.length - 1].version || '');
+        }
+      }
+    } catch (e) {}
+    if (!navegador) {
+      if (/Edg\//.test(ua)) navegador = 'Edge';
+      else if (/OPR\//.test(ua)) navegador = 'Opera';
+      else if (/SamsungBrowser\//.test(ua)) navegador = 'Samsung Internet';
+      else if (/Firefox\//.test(ua) || /FxiOS\//.test(ua)) navegador = 'Firefox';
+      else if (/Chrome\//.test(ua) || /CriOS\//.test(ua)) navegador = 'Chrome';
+      else if (/Safari\//.test(ua)) navegador = 'Safari';
+    }
+    if (!plataforma) plataforma = nav.platform || '';
+    if (!movil) movil = /Mobi|Android|iPhone|iPad/i.test(ua);
+    let sistema = '';
+    if (/Android/i.test(ua)) sistema = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) sistema = 'iOS';
+    else if (/Windows/i.test(ua)) sistema = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) sistema = 'macOS';
+    else if (/CrOS/i.test(ua)) sistema = 'ChromeOS';
+    else if (/Linux/i.test(ua)) sistema = 'Linux';
+    let zona = '';
+    try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    let red = '';
+    try {
+      const c = nav.connection || nav.mozConnection || nav.webkitConnection;
+      if (c) red = c.effectiveType || c.type || '';
+    } catch (e) {}
+    let app = 'navegador';
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) app = 'instalada';
+      else if (nav.standalone) app = 'instalada';
+    } catch (e) {}
+    const scr = window.screen || {};
+    return {
+      navegador: navegador,
+      version: String(version || '').slice(0, 20),
+      sistema: sistema,
+      plataforma: String(plataforma || '').slice(0, 40),
+      movil: !!movil,
+      tactil: (nav.maxTouchPoints || 0) > 0,
+      pantalla: { ancho: scr.width || 0, alto: scr.height || 0, dpr: Math.round((window.devicePixelRatio || 1) * 100) / 100 },
+      idioma: String(nav.language || '').slice(0, 20),
+      zona: String(zona || '').slice(0, 50),
+      memoria: Number(nav.deviceMemory || 0),
+      nucleos: Number(nav.hardwareConcurrency || 0),
+      red: String(red || '').slice(0, 20),
+      app: app
+    };
+  }
+
   function guardar() {
     try {
       if (sesion) localStorage.setItem(CLAVE, JSON.stringify(sesion));
@@ -79,7 +145,7 @@
     const msg = $('#cuentaMsg');
     if (url.length < 12) { msg.textContent = 'Pega la URL M3U completa'; return; }
     msg.textContent = 'Validando URL…';
-    api('/cuenta/m3u', 'POST', { url: url, dispositivo: dispositivoId() }).then(function (d) {
+    api('/cuenta/m3u', 'POST', { url: url, dispositivo: dispositivoId(), info: infoDispositivo() }).then(function (d) {
       try { localStorage.setItem('annyplay.m3u', url); } catch (e) {}
       sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos };
       perfilesCache = d.perfiles || [];
@@ -98,7 +164,7 @@
     const msg = $('#cuentaMsg');
     if (!usuario || !clave) { msg.textContent = 'Escribe usuario y contraseña'; return; }
     msg.textContent = 'Verificando cuenta…';
-    api('/cuenta/iptv/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId() }).then(function (d) {
+    api('/cuenta/iptv/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId(), info: infoDispositivo() }).then(function (d) {
       try { localStorage.setItem('annyplay.usuario', usuario); } catch (e) {}
       sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: (d.credenciales || { usuario: usuario, clave: clave }), modo: 'dueno' };
       perfilesCache = d.perfiles || [];
@@ -115,7 +181,7 @@
     const msg = $('#cuentaMsg');
     if (nombre.length < 2) { msg.textContent = 'Escribe tu nombre de invitado'; return; }
     msg.textContent = 'Buscando tu perfil…';
-    api('/cuenta/invitado', 'POST', { nombre: nombre, dispositivo: dispositivoId() }).then(function (d) {
+    api('/cuenta/invitado', 'POST', { nombre: nombre, dispositivo: dispositivoId(), info: infoDispositivo() }).then(function (d) {
       try { localStorage.setItem('annyplay.invitado', nombre); } catch (e) {}
       sesion = { token: d.token, perfil: d.perfil, max_dispositivos: d.max_dispositivos, credenciales: d.credenciales || { usuario: '', clave: '' }, modo: 'invitado' };
       guardar();
@@ -268,7 +334,7 @@
 
   function latidoUnaVez() {
     if (!sesion || !sesion.token) return Promise.resolve('expulsado');
-    return api('/cuenta/latido', 'POST', { token: sesion.token }).then(function (d) {
+    return api('/cuenta/latido', 'POST', { token: sesion.token, dispositivo: dispositivoId(), info: infoDispositivo() }).then(function (d) {
       if (!sesion) return 'expulsado';
       if (d && (d.estado === 'bloqueado' || d.estado === 'eliminado')) { expulsar(d.estado); return 'expulsado'; }
       if (d && d.estado === 'sesion') { expulsar('sesion'); return 'expulsado'; }
