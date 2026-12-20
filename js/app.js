@@ -53,7 +53,12 @@ const estado = {
   media: null,
   flujo: null,
   trozos: [],
-  limiteVoz: null
+  limiteVoz: null,
+  enviarAlParar: false,
+  asistente: null,
+  contextoVoz: null,
+  vigilanciaVoz: null,
+  vozSello: 0
 };
 
 function escapar(t) {
@@ -128,26 +133,90 @@ function soportaVoz() {
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 }
 
-function detenerVoz() {
+function asistenteVisible() {
+  return !$('#asistente').hidden;
+}
+
+function pintarAsistente(clase, textoEstado, textoCuerpo) {
+  const caja = $('#asistente');
+  caja.classList.remove('grabando', 'procesando', 'listo', 'error');
+  if (clase) caja.classList.add(clase);
+  if (textoEstado != null) $('#asEstado').textContent = textoEstado;
+  if (textoCuerpo != null) $('#asTexto').textContent = textoCuerpo;
+}
+
+function abrirAsistente() {
+  const caja = $('#asistente');
+  caja.hidden = false;
+  estado.vozSello += 1;
+  estado.asistente = { modo: '', inicio: 0, ultimoRuido: 0, y0: 0 };
+  pintarAsistente('', 'Toca o mantén el micrófono para hablar', '');
+  $('#asPista').textContent = 'Mantén presionado y suelta al terminar · o toca, habla y vuelve a tocar';
+  $('#asMic').classList.remove('activo');
+}
+
+function limpiarAudioVoz() {
   if (estado.limiteVoz) { clearTimeout(estado.limiteVoz); estado.limiteVoz = null; }
+  if (estado.vigilanciaVoz) { clearInterval(estado.vigilanciaVoz); estado.vigilanciaVoz = null; }
+  if (estado.contextoVoz) { try { estado.contextoVoz.close(); } catch (e) {} estado.contextoVoz = null; }
+  if (estado.flujo) {
+    estado.flujo.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+    estado.flujo = null;
+  }
+}
+
+function cancelarGrabacionVoz() {
+  estado.enviarAlParar = false;
   if (estado.media && estado.media.state === 'recording') {
     try { estado.media.stop(); } catch (e) {}
   }
 }
 
-function alternarVoz() {
-  const boton = $('#btnVoz');
-  if (estado.media && estado.media.state === 'recording') {
-    detenerVoz();
-    return;
-  }
+function cerrarAsistente() {
+  estado.vozSello += 1;
+  cancelarGrabacionVoz();
+  limpiarAudioVoz();
+  $('#asistente').hidden = true;
+  $('#asMic').classList.remove('activo');
+}
+
+function iniciarVigilanciaVoz(flujo) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const contexto = new Ctx();
+    const fuente = contexto.createMediaStreamSource(flujo);
+    const analizador = contexto.createAnalyser();
+    analizador.fftSize = 512;
+    fuente.connect(analizador);
+    estado.contextoVoz = contexto;
+    const datos = new Uint8Array(analizador.frequencyBinCount);
+    estado.vigilanciaVoz = setInterval(function () {
+      if (!estado.media || estado.media.state !== 'recording' || !estado.asistente) return;
+      analizador.getByteFrequencyData(datos);
+      let suma = 0;
+      for (let i = 0; i < datos.length; i++) suma += datos[i];
+      if (suma / datos.length > 12) estado.asistente.ultimoRuido = Date.now();
+      const ahora = Date.now();
+      if (ahora - estado.asistente.inicio > 3200 && ahora - estado.asistente.ultimoRuido > 2600) detenerYEnviar();
+    }, 120);
+  } catch (e) {}
+}
+
+function iniciarGrabacionVoz() {
   if (!soportaVoz()) {
-    $('#estado').textContent = 'Este navegador no permite grabar audio';
+    pintarAsistente('error', 'Este navegador no permite grabar audio', '');
     return;
   }
+  const sello = estado.vozSello;
+  pintarAsistente('', 'Pidiendo micrófono…', '');
   navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
   }).then(function (flujo) {
+    if (sello !== estado.vozSello || !asistenteVisible()) {
+      flujo.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+      return;
+    }
     const tipos = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'];
     const opciones = {};
     for (let i = 0; i < tipos.length; i++) {
@@ -159,33 +228,69 @@ function alternarVoz() {
     const rec = new window.MediaRecorder(flujo, opciones);
     estado.trozos = [];
     estado.flujo = flujo;
+    estado.enviarAlParar = true;
+    estado.asistente.inicio = Date.now();
+    estado.asistente.ultimoRuido = Date.now();
+    estado.asistente.modo = 'presionado';
     rec.addEventListener('dataavailable', function (e) {
       if (e.data && e.data.size) estado.trozos.push(e.data);
     });
     rec.addEventListener('stop', function () {
       const tipo = rec.mimeType || 'audio/webm';
       const blob = new Blob(estado.trozos, { type: tipo });
+      const enviar = estado.enviarAlParar;
       estado.trozos = [];
       estado.media = null;
-      if (estado.flujo) {
-        estado.flujo.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-        estado.flujo = null;
+      estado.enviarAlParar = false;
+      limpiarAudioVoz();
+      $('#asMic').classList.remove('activo');
+      if (enviar && blob.size) enviarVoz(blob);
+      else if (enviar) pintarAsistente('error', 'No se grabó audio, intenta de nuevo', '');
+      else if (asistenteVisible()) {
+        pintarAsistente('', 'Toca o mantén el micrófono para hablar', '');
+        $('#asPista').textContent = 'Mantén presionado y suelta al terminar · o toca, habla y vuelve a tocar';
       }
-      boton.classList.remove('grabando');
-      if (blob.size) enviarVoz(blob);
     });
     rec.start();
     estado.media = rec;
-    boton.classList.add('grabando');
-    $('#estado').textContent = 'Escuchando… toca el micrófono para terminar';
-    estado.limiteVoz = setTimeout(detenerVoz, 15000);
+    $('#asMic').classList.add('activo');
+    pintarAsistente('grabando', 'Escuchando…', '');
+    $('#asPista').textContent = 'Suelta al terminar';
+    iniciarVigilanciaVoz(flujo);
+    estado.limiteVoz = setTimeout(function () {
+      if (estado.media && estado.media.state === 'recording') detenerYEnviar();
+    }, 15000);
   }).catch(function () {
-    $('#estado').textContent = 'Permiso de micrófono denegado';
+    pintarAsistente('error', 'Permiso de micrófono denegado', '');
   });
 }
 
+function detenerYEnviar() {
+  estado.enviarAlParar = true;
+  if (estado.media && estado.media.state === 'recording') {
+    try { estado.media.stop(); } catch (e) {}
+  }
+  pintarAsistente('procesando', 'Procesando…', '');
+}
+
+function aplicarTextoVoz(texto) {
+  if (asistenteVisible()) {
+    pintarAsistente('listo', 'Listo', texto);
+    setTimeout(function () {
+      if (!asistenteVisible()) return;
+      $('#asistente').hidden = true;
+      $('#q').value = texto;
+      ejecutarBusqueda(true);
+    }, 650);
+  } else {
+    $('#q').value = texto;
+    ejecutarBusqueda(true);
+  }
+}
+
 function enviarVoz(blob) {
-  $('#estado').textContent = 'Transcribiendo…';
+  const sello = estado.vozSello;
+  pintarAsistente('procesando', 'Procesando…', '');
   const form = new FormData();
   form.append('audio', blob, 'voz.webm');
   fetch(API + '/transcribir', { method: 'POST', body: form })
@@ -194,26 +299,34 @@ function enviarVoz(blob) {
       return r.json();
     })
     .then(function (d) {
+      if (sello !== estado.vozSello) return;
       const texto = String((d && d.texto) || '').trim();
       if (!texto) {
-        $('#estado').textContent = 'No se entendió el audio, intenta de nuevo';
+        if (asistenteVisible()) pintarAsistente('error', 'No se entendió el audio', 'Intenta hablar más cerca del micrófono');
+        else $('#estado').textContent = 'No se entendió el audio, intenta de nuevo';
         return;
       }
-      $('#q').value = texto;
-      ejecutarBusqueda(true);
+      aplicarTextoVoz(texto);
     })
     .catch(function () {
+      if (sello !== estado.vozSello) return;
       vozNativa();
     });
 }
 
 function vozNativa() {
   const Motor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const enAsistente = asistenteVisible();
+  const fallo = function (mensaje) {
+    if (enAsistente) pintarAsistente('error', mensaje, '');
+    else $('#estado').textContent = mensaje;
+  };
   if (!Motor) {
-    $('#estado').textContent = 'No se pudo transcribir el audio';
+    fallo('No se pudo transcribir el audio');
     return;
   }
-  $('#estado').textContent = 'Usando micrófono nativo… habla ahora';
+  if (enAsistente) pintarAsistente('grabando', 'Usando micrófono nativo… habla ahora', '');
+  else $('#estado').textContent = 'Usando micrófono nativo… habla ahora';
   try {
     const rec = new Motor();
     rec.lang = 'es-MX';
@@ -222,20 +335,60 @@ function vozNativa() {
     rec.maxAlternatives = 1;
     rec.onresult = function (e) {
       const texto = String((e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '').trim();
-      if (!texto) {
-        $('#estado').textContent = 'No se entendió el audio';
-        return;
-      }
-      $('#q').value = texto;
-      ejecutarBusqueda(true);
+      if (!texto) { fallo('No se entendió el audio'); return; }
+      aplicarTextoVoz(texto);
     };
-    rec.onerror = function () {
-      $('#estado').textContent = 'No se pudo transcribir el audio';
-    };
+    rec.onerror = function () { fallo('No se pudo transcribir el audio'); };
     rec.start();
   } catch (e) {
-    $('#estado').textContent = 'No se pudo transcribir el audio';
+    fallo('No se pudo transcribir el audio');
   }
+}
+
+function prepararAsistente() {
+  const mic = $('#asMic');
+  mic.addEventListener('pointerdown', function (e) {
+    e.preventDefault();
+    if (estado.media && estado.media.state === 'recording') {
+      detenerYEnviar();
+      return;
+    }
+    estado.asistente.y0 = e.clientY || 0;
+    try { mic.setPointerCapture(e.pointerId); } catch (err) {}
+    iniciarGrabacionVoz();
+  });
+  mic.addEventListener('pointerup', function () {
+    if (!estado.media || estado.media.state !== 'recording') return;
+    if (!estado.asistente) return;
+    if (estado.asistente.modo === 'tocar') return;
+    if (Date.now() - estado.asistente.inicio >= 400) {
+      detenerYEnviar();
+      return;
+    }
+    estado.asistente.modo = 'tocar';
+    $('#asPista').textContent = 'Toca el micrófono para enviar';
+    pintarAsistente('grabando', 'Escuchando…', '');
+  });
+  mic.addEventListener('pointermove', function (e) {
+    if (!estado.asistente) return;
+    if (!estado.media || estado.media.state !== 'recording' || estado.asistente.modo === 'tocar') return;
+    if ((estado.asistente.y0 || 0) - (e.clientY || 0) > 90) {
+      estado.vozSello += 1;
+      cancelarGrabacionVoz();
+      limpiarAudioVoz();
+      pintarAsistente('', 'Cancelado', '');
+      setTimeout(cerrarAsistente, 350);
+    }
+  });
+  mic.addEventListener('pointercancel', function () {
+    if (estado.media && estado.media.state === 'recording' && estado.asistente && estado.asistente.modo !== 'tocar') {
+      cancelarGrabacionVoz();
+    }
+  });
+  $('#asCerrar').addEventListener('click', cerrarAsistente);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && asistenteVisible()) cerrarAsistente();
+  });
 }
 
 function buscarPeticion(texto, profundo, signal) {
@@ -810,6 +963,7 @@ function iniciar() {
   abrirSeccion('tv');
   configurarInstalacion();
   prepararPlayer();
+  prepararAsistente();
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
   if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
@@ -819,7 +973,7 @@ function iniciar() {
     }, true);
   }
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
-  $('#btnVoz').addEventListener('click', alternarVoz);
+  $('#btnVoz').addEventListener('click', abrirAsistente);
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;

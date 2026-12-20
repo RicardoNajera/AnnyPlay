@@ -118,6 +118,40 @@ main{min-height:calc(100vh - 62px)}
 .trailer-marco{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;border:1px solid #1e2533;background:#000}
 .trailer-marco iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
+.asistente{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(120% 80% at 50% 0%,#10203a 0%,#0a0f18 48%,#05070b 100%);padding:calc(14px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));overflow:hidden}
+.asistente[hidden]{display:none}
+.asistente::before{content:"";position:absolute;inset:-30%;background:radial-gradient(40% 40% at 50% 38%,rgba(56,189,248,.16),transparent 70%);pointer-events:none;transition:opacity .4s;opacity:.6}
+.asistente.grabando::before{opacity:1;background:radial-gradient(42% 42% at 50% 38%,rgba(56,189,248,.3),transparent 70%)}
+.asistente.procesando::before{animation:asLatido 1.2s ease-in-out infinite}
+.asistente.listo::before{background:radial-gradient(42% 42% at 50% 38%,rgba(52,211,153,.28),transparent 70%)}
+.asistente.error::before{background:radial-gradient(42% 42% at 50% 38%,rgba(248,113,113,.2),transparent 70%)}
+@keyframes asLatido{0%,100%{opacity:.55}50%{opacity:1}}
+.as-top{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.as-marca{display:flex;align-items:center;gap:8px;font-size:.78rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#9fd8f5}
+.as-marca i{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 12px #38bdf8;animation:asLatido 2s ease-in-out infinite}
+.as-cerrar{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(15,20,28,.5);color:#dbe6f5;font-size:.95rem;backdrop-filter:blur(8px)}
+.as-centro{position:relative;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:0 8px}
+.as-orb{position:relative;width:130px;height:130px;display:grid;place-items:center}
+.as-anillo{position:absolute;inset:0;border-radius:50%;border:1px solid rgba(56,189,248,.4)}
+.as-anillo:nth-child(2){inset:14px;border-color:rgba(56,189,248,.22)}
+.as-icono{position:relative;width:78px;height:78px;border-radius:50%;display:grid;place-items:center;font-size:1.9rem;background:linear-gradient(180deg,#173049,#0f1c2c);border:1px solid rgba(56,189,248,.45);box-shadow:0 0 34px rgba(56,189,248,.22)}
+.asistente.grabando .as-orb{animation:asOrb 1.4s ease-in-out infinite}
+.asistente.grabando .as-anillo{animation:asOnda 1.6s ease-out infinite}
+.asistente.grabando .as-anillo:nth-child(2){animation-delay:.5s}
+@keyframes asOrb{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@keyframes asOnda{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+.asistente.procesando .as-icono{animation:asGiro 1.1s linear infinite;border-top-color:#e0f2fe}
+@keyframes asGiro{to{transform:rotate(360deg)}}
+.asistente.listo .as-icono{border-color:rgba(52,211,153,.6);box-shadow:0 0 34px rgba(52,211,153,.3)}
+.asistente.error .as-icono{border-color:rgba(248,113,113,.55);box-shadow:0 0 34px rgba(248,113,113,.22)}
+.as-estado{font-size:1.02rem;font-weight:700;color:#eef6ff;letter-spacing:.2px;max-width:92%}
+.as-texto{font-size:.95rem;line-height:1.45;color:#bfe3fb;min-height:1.4em;max-width:92%}
+.as-abajo{position:relative;display:flex;flex-direction:column;align-items:center;gap:12px}
+.as-mic{width:92px;height:92px;border-radius:50%;border:0;display:grid;place-items:center;font-size:2rem;color:#06121c;background:linear-gradient(180deg,#7dd3fc,#0ea5e9);box-shadow:0 14px 36px rgba(14,165,233,.4);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;transition:transform .12s,background .2s,box-shadow .2s}
+.as-mic:active{transform:scale(.95)}
+.as-mic.activo{background:linear-gradient(180deg,#fca5a5,#ef4444);box-shadow:0 14px 36px rgba(239,68,68,.45);animation:asLatido 1.1s ease-in-out infinite}
+.as-pista{font-size:.72rem;color:#8ba1bb;text-align:center;line-height:1.4;max-width:88%}
+
 @media (orientation: landscape){
   body{padding-bottom:0}
   .topbar{padding:8px 16px}
