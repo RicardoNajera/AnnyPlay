@@ -177,6 +177,44 @@ main{min-height:calc(100vh - 62px)}
 
 .instalar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:70;border:0;border-radius:999px;padding:12px 22px;background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#06121c;font:inherit;font-size:.86rem;font-weight:800;box-shadow:0 10px 26px rgba(56,189,248,.35)}
 .instalar[hidden]{display:none}
+.cuenta{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(100% 70% at 50% 0%,#10203a,#05070b 70%)}
+.cuenta[hidden]{display:none}
+.cuenta-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;background:rgba(10,14,20,.75);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:24px 20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.cuenta-logo{text-align:center;font-weight:900;font-size:1.5rem;letter-spacing:.3px}
+.cuenta-logo span{color:#38bdf8}
+.cuenta-box input,.perfil-fila input{height:44px;border-radius:12px;border:1px solid #232b3a;background:#0e141d;color:#eef1f6;font:inherit;font-size:.95rem;padding:0 14px;outline:none;width:100%}
+.cuenta-box input:focus,.perfil-fila input:focus{border-color:#38bdf8}
+#cuentaEntrar,#cuentaPerfiles{display:flex;flex-direction:column;gap:10px}
+#cuentaEntrar[hidden],#cuentaPerfiles[hidden]{display:none}
+.cuenta-btn{height:46px;border-radius:12px;border:0;background:linear-gradient(180deg,#7dd3fc,#0ea5e9);color:#06121c;font:inherit;font-weight:800;font-size:.95rem}
+.cuenta-btn:active{transform:scale(.97)}
+.cuenta-link{background:none;border:0;color:#8ba1bb;font:inherit;font-size:.8rem;padding:6px;font-weight:700}
+.cuenta-link:active{color:#38bdf8}
+.cuenta-msg{margin:0;font-size:.76rem;color:#fca5a5;min-height:1em;text-align:center}
+.cuenta-titulo{margin:0;text-align:center;font-size:.86rem;font-weight:800;color:#cfe6fb}
+.perfiles-lista{display:flex;flex-direction:column;gap:8px}
+.perfil-opcion{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:14px;border:1px solid #1e2533;background:linear-gradient(180deg,#141c29,#101622);color:#e6eef8;font:inherit;text-align:left;cursor:pointer}
+.perfil-opcion:active{transform:scale(.97);border-color:#38bdf8}
+.perfil-avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:linear-gradient(180deg,#1d3a57,#12283c);border:1px solid rgba(56,189,248,.4);color:#9fd8f5;flex:0 0 auto}
+.perfil-opcion .perfil-nombre{font-weight:800;font-size:.9rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perfil-opcion .perfil-tipo{font-size:.64rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#7d8ba3}
+.perfil-opcion.bloqueado{opacity:.45;cursor:not-allowed}
+.perfil-titulo{margin:0 0 10px;font-size:1.05rem}
+.perfil-fila{display:flex;gap:8px;align-items:center;margin:8px 0}
+.perfil-msg{margin:0 0 6px;font-size:.74rem;color:#fca5a5;min-height:1em}
+.perfil-invitados{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.perfil-inv{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;border:1px solid #1e2533;background:#101622;font-size:.78rem}
+.perfil-inv .perfil-nombre{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.perfil-inv small{color:#7d8ba3;font-size:.66rem;white-space:nowrap}
+.perfil-inv button{border:1px solid #232b3a;background:#141a24;color:#9fb0c6;border-radius:9px;width:30px;height:30px;font-size:.8rem}
+.perfil-historial{margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.perfil-hist-totales{display:flex;gap:8px;flex-wrap:wrap}
+.perfil-hist-chip{padding:7px 10px;border-radius:10px;background:#141a24;border:1px solid #1e2533;font-size:.7rem;color:#c8d3e2;font-weight:700}
+.perfil-hist-chip b{color:#38bdf8}
+.perfil-hist-item{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;background:#0f1520;border:1px solid #182031}
+.perfil-hist-item img{width:34px;height:50px;object-fit:cover;border-radius:6px;background:#151b26}
+.perfil-hist-item .ph-t{font-size:.76rem;font-weight:700;color:#dfe7f2;line-height:1.25}
+.perfil-hist-item .ph-m{font-size:.64rem;color:#7d8ba3}
 .instalar:active{transform:translateX(-50%) scale(.96)}
 
 #detTmdb{display:flex;flex-direction:column;gap:16px;margin-top:6px}
