@@ -1390,20 +1390,29 @@ function pintarResultados(data, etiqueta) {
 
   grid.innerHTML = lista.map(function (item, i) {
     const tag = item.categoria ? item.categoria : '';
-    return '<button class="card" data-i="' + i + '">' +
+    const urlG = item.stream_url || item.url || '';
+    return '<div class="card" data-i="' + i + '">' +
       '<span class="card-poster">' +
       '<img loading="lazy" alt="' + escapar(item.titulo) + '" src="' + escapar(item.caratula || '') + '" onerror="this.onerror=null;this.src=\'' + placeholder(item.titulo) + '\'">' +
       (tag ? '<span class="card-tag">' + escapar(tag) + '</span>' : '') +
       '</span>' +
+      '<button type="button" class="mini-guardar card-guardar' + (GUARDADOS_URLS[urlG] ? ' on' : '') + '" title="Guardar">' + ICO_ACC.favorito + '</button>' +
       '<span class="card-nombre">' + escapar(item.titulo) + '</span>' +
       (item.anio ? '<span class="card-anio">' + escapar(item.anio) + '</span>' : '') +
-      '</button>';
+      '</div>';
   }).join('');
 
   grid.querySelectorAll('.card').forEach(function (b) {
-    b.addEventListener('click', function () {
+    b.addEventListener('click', function (ev) {
       const item = estado.resultados[Number(b.dataset.i)];
-      if (item) abrirFicha(item);
+      if (!item) return;
+      if (ev.target && ev.target.closest && ev.target.closest('.mini-guardar')) {
+        const btn = ev.target.closest('.mini-guardar');
+        const tipoG = item.tipo || ((String(item.categoria || '').toLowerCase().indexOf('serie') >= 0) ? 'serie' : 'pelicula');
+        alternarGuardadoItem({ stream_url: item.stream_url || item.url || '', titulo: item.titulo, caratula: item.caratula, tipo: tipoG }, tipoG, btn);
+        return;
+      }
+      abrirFicha(item);
     });
   });
 }
