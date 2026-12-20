@@ -133,6 +133,18 @@ function fmtNum(n) {
   return Number(n || 0).toLocaleString('es');
 }
 
+function ajustarEscalaHorizontal() {
+  const v = $('#vistaSeccion');
+  if (!v) return;
+  if (window.innerWidth > window.innerHeight) {
+    v.style.zoom = String(window.innerWidth / 1512);
+    v.style.width = '1512px';
+  } else {
+    v.style.zoom = '';
+    v.style.width = '';
+  }
+}
+
 function cortarPaquete() {
   if (estado.paqObs) { try { estado.paqObs.disconnect(); } catch (e) {} estado.paqObs = null; }
   if (estado.heroTimer) { clearInterval(estado.heroTimer); estado.heroTimer = null; }
@@ -1898,6 +1910,9 @@ function iniciar() {
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();
+  ajustarEscalaHorizontal();
+  window.addEventListener('resize', ajustarEscalaHorizontal);
+  window.addEventListener('orientationchange', function () { setTimeout(ajustarEscalaHorizontal, 120); });
 
   $('#btnBuscar').addEventListener('click', abrirBuscar);
   if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
