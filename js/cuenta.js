@@ -95,9 +95,9 @@
     const clave = $('#cuentaClave').value || '';
     const msg = $('#cuentaMsg');
     if (!usuario || !clave) { msg.textContent = 'Escribe usuario y contraseña'; return; }
-    msg.textContent = 'Entrando…';
-    api('/cuenta/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId() }).then(function (d) {
-      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos };
+    msg.textContent = 'Verificando cuenta…';
+    api('/cuenta/iptv/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId() }).then(function (d) {
+      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: { usuario: usuario, clave: clave } };
       perfilesCache = d.perfiles || [];
       guardar();
       msg.textContent = '';
@@ -150,7 +150,12 @@
     }).catch(function () {});
   }
 
-  window.ApCuenta = { sesion: function () { return sesion; }, reportar: reportar, api: api };
+  window.ApCuenta = {
+    sesion: function () { return sesion; },
+    credenciales: function () { return sesion && sesion.credenciales ? sesion.credenciales : null; },
+    reportar: reportar,
+    api: api
+  };
   function cerrarSesion() {
     const tok = sesion && sesion.token;
     sesion = null;
@@ -298,7 +303,7 @@
       if (!sesion) mostrarOverlay('entrar');
       else abrirPerfil();
     });
-    const bEntrar = $('#cuentaEntrarBtn'); if (bEntrar) bEntrar.addEventListener('click', entrarUrl);
+    const bEntrar = $('#cuentaEntrarBtn'); if (bEntrar) bEntrar.addEventListener('click', entrar);
     const bUsuario = $('#cuentaUsuarioBtn'); if (bUsuario) bUsuario.addEventListener('click', entrar);
     const urlInput = $('#cuentaUrl');
     if (urlInput) {

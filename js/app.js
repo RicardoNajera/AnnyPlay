@@ -1916,6 +1916,23 @@ function pintarBotonPlay() {
   $('#player').classList.toggle('detenido', v.paused);
 }
 
+const USUARIO_PROVEEDOR_BASE = 'Yafet629U';
+const CLAVE_PROVEEDOR_BASE = '1fd85ec2';
+
+function conCredenciales(url) {
+  const c = window.ApCuenta && window.ApCuenta.credenciales ? window.ApCuenta.credenciales() : null;
+  if (!c || !c.usuario || !c.clave) return url;
+  let u = String(url || '');
+  const ue = encodeURIComponent(c.usuario);
+  const ce = encodeURIComponent(c.clave);
+  u = u.split('/' + USUARIO_PROVEEDOR_BASE + '/' + CLAVE_PROVEEDOR_BASE + '/').join('/' + ue + '/' + ce + '/');
+  u = u.split('username=' + USUARIO_PROVEEDOR_BASE).join('username=' + ue);
+  u = u.split('password=' + CLAVE_PROVEEDOR_BASE).join('password=' + ce);
+  u = u.replace(/([?&])username=[^&]*/g, '$1username=' + ue);
+  u = u.replace(/([?&])password=[^&]*/g, '$1password=' + ce);
+  return u;
+}
+
 function tipoReproduccion(url) {
   const baja = String(url || '').toLowerCase();
   if (baja.indexOf('/live/') >= 0 || /\.ts(\?|$)/.test(baja) || estado.seccionActual === 'tv') return 'tv';
@@ -1946,7 +1963,7 @@ function reproducir(url, titulo) {
     try { video.webkitEnterFullscreen(); } catch (e) {}
   }
 
-  const destino = urlReproducible(url);
+  const destino = urlReproducible(conCredenciales(url));
   estado.urlActual = destino;
   estado.metaVideo = {
     tipo: tipoReproduccion(url),
