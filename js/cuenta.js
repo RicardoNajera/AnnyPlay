@@ -92,6 +92,7 @@
   }
 
   function entrar() {
+    if (modo === 'invitado') { entrarInvitado(); return; }
     const usuario = ($('#cuentaUsuario').value || '').trim();
     const clave = $('#cuentaClave').value || '';
     const msg = $('#cuentaMsg');
@@ -99,23 +100,29 @@
     msg.textContent = 'Verificando cuenta…';
     api('/cuenta/iptv/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId() }).then(function (d) {
       try { localStorage.setItem('annyplay.usuario', usuario); } catch (e) {}
-      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: { usuario: usuario, clave: clave }, modo: modo };
-      let lista = d.perfiles || [];
-      if (modo === 'invitado') {
-        lista = lista.filter(function (p) { return p.tipo !== 'dueno' && !p.bloqueado; });
-        if (!lista.length) {
-          sesion = null;
-          guardar();
-          msg.textContent = 'La cuenta principal aún no ha creado invitados (o están bloqueados)';
-          return;
-        }
-      }
-      perfilesCache = lista;
+      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: (d.credenciales || { usuario: usuario, clave: clave }), modo: 'dueno' };
+      perfilesCache = d.perfiles || [];
       guardar();
       msg.textContent = '';
       if (perfilesCache.length === 1) { elegirPerfil(perfilesCache[0]); return; }
       pintarPerfiles(perfilesCache, $('#cuentaPerfilesLista'), elegirPerfil, false);
       mostrarOverlay('perfiles');
+    }).catch(function (err) { msg.textContent = (err && err.message) || 'No se pudo entrar'; });
+  }
+
+  function entrarInvitado() {
+    const nombre = ($('#cuentaInvitado').value || '').trim();
+    const msg = $('#cuentaMsg');
+    if (nombre.length < 2) { msg.textContent = 'Escribe tu nombre de invitado'; return; }
+    msg.textContent = 'Buscando tu perfil…';
+    api('/cuenta/invitado', 'POST', { nombre: nombre, dispositivo: dispositivoId() }).then(function (d) {
+      try { localStorage.setItem('annyplay.invitado', nombre); } catch (e) {}
+      sesion = { token: d.token, perfil: d.perfil, max_dispositivos: d.max_dispositivos, credenciales: d.credenciales || { usuario: '', clave: '' }, modo: 'invitado' };
+      guardar();
+      msg.textContent = '';
+      cerrarOverlay();
+      activarLatido();
+      maybeMostrarIntro();
     }).catch(function (err) { msg.textContent = (err && err.message) || 'No se pudo entrar'; });
   }
 
@@ -515,9 +522,14 @@
       const bd = $('#modoDueno'); const bi = $('#modoInvitado');
       if (bd) bd.classList.toggle('on', modo === 'dueno');
       if (bi) bi.classList.toggle('on', modo === 'invitado');
+      const esInv = modo === 'invitado';
+      const u = $('#cuentaUsuario'); if (u) u.hidden = esInv;
+      const c = $('#cuentaClave'); if (c) c.hidden = esInv;
+      const g = $('#cuentaInvitado'); if (g) g.hidden = !esInv;
       const btn = $('#cuentaEntrarBtn');
-      if (btn) btn.textContent = modo === 'invitado' ? 'Entrar como invitado' : 'Entrar';
+      if (btn) btn.textContent = esInv ? 'Entrar como invitado' : 'Entrar';
       const msg = $('#cuentaMsg'); if (msg) msg.textContent = '';
+      if (esInv && g) { try { g.value = localStorage.getItem('annyplay.invitado') || ''; } catch (e) {} }
     };
     const btnDueno = $('#modoDueno'); if (btnDueno) btnDueno.addEventListener('click', function () { cambiarModo('dueno'); });
     const btnInvitado = $('#modoInvitado'); if (btnInvitado) btnInvitado.addEventListener('click', function () { cambiarModo('invitado'); });
@@ -525,6 +537,8 @@
     if (usuarioInput) {
       try { usuarioInput.value = localStorage.getItem('annyplay.usuario') || ''; } catch (e) {}
     }
+    const invInput = $('#cuentaInvitado');
+    if (invInput) invInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') entrar(); });
     const urlInput = $('#cuentaUrl');
     if (urlInput) {
       try { urlInput.value = localStorage.getItem('annyplay.m3u') || ''; } catch (e) {}

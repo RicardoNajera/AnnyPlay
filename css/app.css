@@ -194,6 +194,7 @@ main{min-height:calc(100vh - 62px)}
 .cuenta-modo small{font-size:.6rem;color:#7d8ba3}
 .cuenta-modo.on{border-color:rgba(56,189,248,.65);background:linear-gradient(180deg,rgba(56,189,248,.2),rgba(14,165,233,.08));color:#eaf6ff}
 .cuenta-modo.on small{color:#9fd8f5}
+#cuentaEntrar [hidden]{display:none}
 .cuenta-box input,.perfil-fila input{height:44px;border-radius:12px;border:1px solid #232b3a;background:#0e141d;color:#eef1f6;font:inherit;font-size:.95rem;padding:0 14px;outline:none;width:100%}
 .cuenta-box input:focus,.perfil-fila input:focus{border-color:#38bdf8}
 #cuentaEntrar,#cuentaPerfiles{display:flex;flex-direction:column;gap:10px}
