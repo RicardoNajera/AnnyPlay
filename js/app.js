@@ -472,6 +472,7 @@ function iniciarCarrusel(caja) {
 
 function verCategoriaSeccion(seccion, cat) {
   cortarPaquete();
+  const cf = $('#contFila'); if (cf) cf.hidden = true;
   const hero = $('#seccionHero'); if (hero) hero.hidden = true;
   const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
