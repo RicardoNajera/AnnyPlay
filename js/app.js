@@ -941,8 +941,7 @@ function pintarHeroTrailer(info) {
     estado.heroSilencio = false;
     estado.heroDesmuteado = false;
     arte.classList.remove('limpio', 'listo');
-    arte.innerHTML = '<span class="hero-carga"></span>' +
-      '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
+    arte.innerHTML = '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>';
     arte.classList.remove('sin-arte');
     if (sitio === 'youtube') {
