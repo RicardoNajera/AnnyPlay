@@ -189,7 +189,10 @@ function enviarVoz(blob) {
   const form = new FormData();
   form.append('audio', blob, 'voz.webm');
   fetch(API + '/transcribir', { method: 'POST', body: form })
-    .then(function (r) { return r.json(); })
+    .then(function (r) {
+      if (!r.ok) throw new Error('sin motor');
+      return r.json();
+    })
     .then(function (d) {
       const texto = String((d && d.texto) || '').trim();
       if (!texto) {
@@ -200,8 +203,39 @@ function enviarVoz(blob) {
       ejecutarBusqueda(true);
     })
     .catch(function () {
-      $('#estado').textContent = 'No se pudo transcribir el audio';
+      vozNativa();
     });
+}
+
+function vozNativa() {
+  const Motor = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Motor) {
+    $('#estado').textContent = 'No se pudo transcribir el audio';
+    return;
+  }
+  $('#estado').textContent = 'Usando micrófono nativo… habla ahora';
+  try {
+    const rec = new Motor();
+    rec.lang = 'es-MX';
+    rec.interimResults = false;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = function (e) {
+      const texto = String((e.results && e.results[0] && e.results[0][0] && e.results[0][0].transcript) || '').trim();
+      if (!texto) {
+        $('#estado').textContent = 'No se entendió el audio';
+        return;
+      }
+      $('#q').value = texto;
+      ejecutarBusqueda(true);
+    };
+    rec.onerror = function () {
+      $('#estado').textContent = 'No se pudo transcribir el audio';
+    };
+    rec.start();
+  } catch (e) {
+    $('#estado').textContent = 'No se pudo transcribir el audio';
+  }
 }
 
 function buscarPeticion(texto, profundo, signal) {
