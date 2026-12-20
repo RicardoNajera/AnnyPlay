@@ -75,7 +75,9 @@ const estado = {
   paqObs: null,
   paqGen: 0,
   paqItems: [],
-  heroTimer: null
+  heroTimer: null,
+  carruselRaf: null,
+  carruselPausaHasta: 0
 };
 
 function escapar(t) {
@@ -144,6 +146,8 @@ function ajustarEscalaHorizontal() {
 function cortarPaquete() {
   if (estado.paqObs) { try { estado.paqObs.disconnect(); } catch (e) {} estado.paqObs = null; }
   if (estado.heroTimer) { clearInterval(estado.heroTimer); estado.heroTimer = null; }
+  if (estado.carruselRaf) { cancelAnimationFrame(estado.carruselRaf); estado.carruselRaf = null; }
+  estado.carruselPausaHasta = 0;
   estado.paqGen = (estado.paqGen || 0) + 1;
   estado.paq = null;
 }
@@ -287,8 +291,8 @@ function verCategoriasSeccion(seccion) {
       doble.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, abrir)); });
       pista.innerHTML = '';
       pista.appendChild(fragC);
-      pista.style.animationDuration = Math.max(30, doble.length * 3.2) + 's';
       carrusel.hidden = false;
+      iniciarCarrusel(carrusel);
     }
 
     if (catGrid) {
@@ -299,6 +303,32 @@ function verCategoriasSeccion(seccion) {
       catGrid.hidden = false;
     }
   }).catch(function () {});
+}
+
+function iniciarCarrusel(caja) {
+  if (!caja) return;
+  const pausar = function () { estado.carruselPausaHasta = Date.now() + 2600; };
+  caja.onpointerdown = pausar;
+  caja.ontouchstart = pausar;
+  caja.onwheel = pausar;
+  caja.onscroll = function () {
+    if (Date.now() < (estado.carruselPausaHasta || 0)) {
+      const mitad = caja.scrollWidth / 2;
+      if (mitad > 0 && caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
+      else if (mitad > 0 && caja.scrollLeft < 0) caja.scrollLeft += mitad;
+    }
+  };
+  const paso = function () {
+    estado.carruselRaf = requestAnimationFrame(paso);
+    if (Date.now() < (estado.carruselPausaHasta || 0)) return;
+    if (document.hidden || !caja.isConnected || caja.hidden) return;
+    const mitad = caja.scrollWidth / 2;
+    if (mitad <= 0) return;
+    caja.scrollLeft += 0.55;
+    if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
+  };
+  if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
+  estado.carruselRaf = requestAnimationFrame(paso);
 }
 
 function verCategoriaSeccion(seccion, cat) {
