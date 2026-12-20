@@ -940,12 +940,8 @@ function pintarHeroTrailer(info) {
     };
     estado.heroSilencio = false;
     arte.classList.remove('limpio');
-    arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
-      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>' +
-      '<button class="hero-cine" id="heroCine" type="button" aria-label="Pantalla completa">' +
-      '<span class="hero-cine-circulo">' + ICO.ampliar + '</span>' +
-      '<span class="hero-cine-txt">Pantalla completa</span>' +
-      '</button>';
+    arte.innerHTML = '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
+      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>';
     arte.classList.remove('sin-arte');
     if (sitio === 'youtube') {
       crearHeroYouTube(arte, info.trailer);
@@ -973,9 +969,9 @@ function pintarHeroTrailer(info) {
     }
     const botonSonido = arte.querySelector('#heroSonido');
     if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
-    const botonCine = arte.querySelector('#heroCine');
-    if (botonCine) {
-      botonCine.addEventListener('click', function (ev) {
+    const botonAmpliar = arte.querySelector('#heroAmpliar');
+    if (botonAmpliar) {
+      botonAmpliar.addEventListener('click', function (ev) {
         ev.stopPropagation();
         ev.preventDefault();
         abrirCineHero();
@@ -1031,23 +1027,7 @@ function crearHeroYouTube(arte, clave) {
               ev.target.playVideo();
             } catch (e) {}
           },
-          onStateChange: function (ev) {
-            const arteActual = $('#detHeroArte');
-            if (!arteActual) return;
-            if (ev.data === 1) {
-              if (estado.timerHeroLimpio) clearTimeout(estado.timerHeroLimpio);
-              estado.timerHeroLimpio = setTimeout(function () {
-                try {
-                  if (estado.heroPlayer && estado.heroPlayer.getPlayerState && estado.heroPlayer.getPlayerState() === 1) {
-                    arteActual.classList.add('limpio');
-                  }
-                } catch (e) {}
-              }, 1700);
-            } else if (ev.data === 2 || ev.data === 0) {
-              if (estado.timerHeroLimpio) { clearTimeout(estado.timerHeroLimpio); estado.timerHeroLimpio = null; }
-              arteActual.classList.remove('limpio');
-            }
-          }
+          onStateChange: function () {}
         }
       });
     } catch (e) {}
