@@ -151,7 +151,9 @@
       perfilesCache = d.perfiles || [];
       guardar();
       msg.textContent = '';
-      if (perfilesCache.length === 1) { elegirPerfil(perfilesCache[0]); return; }
+      const principal = perfilesCache.filter(function (p) { return p.tipo === 'dueno'; })[0]
+        || perfilesCache.filter(function (p) { return !p.bloqueado; })[0];
+      if (principal) { elegirPerfil(principal); return; }
       pintarPerfiles(perfilesCache, $('#cuentaPerfilesLista'), elegirPerfil, false);
       mostrarOverlay('perfiles');
     }).catch(function (err) { msg.textContent = (err && err.message) || 'URL M3U no válida'; });
@@ -170,7 +172,9 @@
       perfilesCache = d.perfiles || [];
       guardar();
       msg.textContent = '';
-      if (perfilesCache.length === 1) { elegirPerfil(perfilesCache[0]); return; }
+      const principal = perfilesCache.filter(function (p) { return p.tipo === 'dueno'; })[0]
+        || perfilesCache.filter(function (p) { return !p.bloqueado; })[0];
+      if (principal) { elegirPerfil(principal); return; }
       pintarPerfiles(perfilesCache, $('#cuentaPerfilesLista'), elegirPerfil, false);
       mostrarOverlay('perfiles');
     }).catch(function (err) { msg.textContent = (err && err.message) || 'No se pudo entrar'; });
