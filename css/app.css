@@ -56,7 +56,7 @@ main{min-height:calc(100vh - 62px)}
 .sheet{position:fixed;inset:0;z-index:60;display:flex;align-items:flex-end;justify-content:center;background:rgba(4,6,10,.78);backdrop-filter:blur(4px);padding:0}
 .sheet[hidden]{display:none}
 .sheet-box{position:relative;width:100%;max-width:560px;max-height:86vh;overflow-y:auto;background:#10151d;border:1px solid #1e2533;border-radius:20px 20px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom))}
-.sheet-close{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:50%;border:0;background:#1a2130;color:#c4cfde;font-size:.95rem}
+.sheet-close{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12px;z-index:75;width:38px;height:38px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.55);color:#fff;font-size:1rem;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.45)}
 .det-head{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:start;padding-right:26px}
 .det-poster{width:104px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background:#151b26;border:1px solid #1e2533}
 .det-poster img{width:100%;height:100%;object-fit:cover;display:block}
@@ -149,8 +149,8 @@ main{min-height:calc(100vh - 62px)}
 .det-hero-arte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06)}
 .det-hero-arte::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 38%,rgba(16,21,29,.62) 76%,rgba(16,21,29,.98) 100%);pointer-events:none;z-index:1;border-radius:18px}
 .det-hero-arte .mini-tag{z-index:3;top:12px;bottom:auto;left:14px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-.det-hero-arte .mini-ampliar{top:12px;bottom:auto;right:58px;left:auto}
-.hero-sonido{position:absolute;right:12px;top:12px;z-index:3;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.5);color:#fff;font-size:1rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.det-hero-arte .mini-ampliar{top:auto;bottom:12px;right:58px;left:auto}
+.hero-sonido{position:absolute;right:12px;bottom:12px;top:auto;z-index:3;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.5);color:#fff;font-size:1rem;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .hero-sonido:active{transform:scale(.92)}
 .det-hero-pie{position:relative;z-index:3;display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:end;margin-top:-68px;padding:0 2px 0 0}
 .det-hero-pie .det-poster{width:112px;border-radius:14px;overflow:hidden;background:#151b26;border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 42px rgba(0,0,0,.65),0 0 0 1px rgba(56,189,248,.18);animation:detPosterWow .7s cubic-bezier(.18,.89,.32,1.28)}
