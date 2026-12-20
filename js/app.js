@@ -134,6 +134,76 @@ function soportaVoz() {
   return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 }
 
+const FRASES_BUSQUEDA = [
+  'Toca 🎤 o escribe como quieras…',
+  'recomiéndame algo de acción de los 90…',
+  'películas parecidas a Interestelar…',
+  'series coreanas de terror…',
+  'algo ligero para ver con mi novia…',
+  'películas de 1999 para llorar…',
+  'anime bueno que no haya visto…'
+];
+
+const SUGERENCIAS_BUSQUEDA = [
+  { icono: '✨', texto: 'Recomiéndame algo épico', consulta: 'Recomiéndame una película épica de aventura' },
+  { icono: '😂', texto: 'Comedia de los 2000', consulta: 'Comedia de los años 2000' },
+  { icono: '😱', texto: 'Terror asiático', consulta: 'Películas de terror asiático' },
+  { icono: '💔', texto: 'Para llorar', consulta: 'Películas tristes para llorar' },
+  { icono: '🐉', texto: 'Anime del bueno', consulta: 'Series y películas de anime recomendadas' },
+  { icono: '🔪', texto: 'Series de asesinos', consulta: 'Series de asesinos en serie' },
+  { icono: '🚀', texto: 'Ciencia ficción', consulta: 'Películas de ciencia ficción modernas' }
+];
+
+let indiceFrase = 0;
+let posFrase = 0;
+let borrandoFrase = false;
+
+function animarFrase() {
+  const entrada = $('#q');
+  if (!entrada) return;
+  if (entrada.value) {
+    entrada.placeholder = FRASES_BUSQUEDA[0];
+    setTimeout(animarFrase, 900);
+    return;
+  }
+  const frase = FRASES_BUSQUEDA[indiceFrase % FRASES_BUSQUEDA.length];
+  if (borrandoFrase) {
+    posFrase = Math.max(0, posFrase - 3);
+    entrada.placeholder = frase.slice(0, posFrase);
+    if (posFrase === 0) {
+      borrandoFrase = false;
+      indiceFrase += 1;
+      setTimeout(animarFrase, 320);
+      return;
+    }
+    setTimeout(animarFrase, 18);
+    return;
+  }
+  posFrase += 1;
+  entrada.placeholder = frase.slice(0, posFrase) + '▏';
+  if (posFrase >= frase.length) {
+    borrandoFrase = true;
+    setTimeout(animarFrase, 2000);
+    return;
+  }
+  setTimeout(animarFrase, 55);
+}
+
+function pintarSugerencias() {
+  const cont = $('#sugerencias');
+  cont.innerHTML = SUGERENCIAS_BUSQUEDA.map(function (s, i) {
+    return '<button class="sug" type="button" data-i="' + i + '"><b>' + s.icono + '</b>' + escapar(s.texto) + '</button>';
+  }).join('');
+  cont.querySelectorAll('.sug').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const s = SUGERENCIAS_BUSQUEDA[Number(b.dataset.i)];
+      if (!s) return;
+      $('#q').value = s.consulta;
+      ejecutarBusqueda(true);
+    });
+  });
+}
+
 function asistenteVisible() {
   return !$('#vozCapsula').hidden;
 }
@@ -145,6 +215,8 @@ function pintarAsistente(clase, textoEstado, textoCuerpo) {
   cap.classList.remove('grabando', 'listo', 'error', 'procesando');
   boton.classList.remove('voz-grabando', 'voz-procesando', 'voz-listo', 'voz-error');
   vista.classList.toggle('voz-on', !!clase);
+  const sugs = $('#sugerencias');
+  if (sugs) sugs.hidden = !!clase || !!$('#q').value.trim();
   if (!clase) {
     cap.hidden = true;
     if (textoEstado != null) $('#estado').textContent = textoEstado;
@@ -496,6 +568,7 @@ function pintarResultados(data, etiqueta) {
 function ejecutarBusqueda(forzarIA) {
   const texto = $('#q').value.trim();
   estado.texto = texto;
+  $('#sugerencias').hidden = !!texto;
   cancelarIA();
   const sello = ++estado.sello;
 
@@ -503,7 +576,7 @@ function ejecutarBusqueda(forzarIA) {
     estado.resultados = [];
     estado.respaldo = null;
     $('#resultados').innerHTML = '';
-    $('#estado').textContent = 'Escribe para buscar';
+    $('#estado').textContent = 'Dime qué quieres ver — entiendo lenguaje natural';
     return;
   }
 
@@ -1018,6 +1091,8 @@ function configurarInstalacion() {
 function iniciar() {
   pintarTabs();
   pintarFiltros();
+  pintarSugerencias();
+  animarFrase();
   abrirSeccion('tv');
   configurarInstalacion();
   prepararPlayer();
