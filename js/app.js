@@ -351,12 +351,16 @@ function iniciarCarrusel(caja) {
     if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
     else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
   };
+  let ultimo = performance.now();
   const paso = function () {
     estado.carruselRaf = requestAnimationFrame(paso);
+    const ahora = performance.now();
+    const dt = Math.min(80, ahora - ultimo);
+    ultimo = ahora;
     if (document.hidden || !caja.isConnected || caja.hidden) return;
     const mitad = caja.scrollWidth / 2;
     if (mitad <= 0) return;
-    caja.scrollLeft += 0.95;
+    caja.scrollLeft += 0.02 * dt;
     if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
   };
   if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
