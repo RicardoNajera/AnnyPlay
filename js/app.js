@@ -218,25 +218,40 @@ function verCategoriasSeccion(seccion) {
     if (!cats.length) return;
     const abrir = function (c) { verCategoriaSeccion(seccion, c); };
 
-    const heroBtn = $('#seccionHeroBtn');
-    const heroFondo = $('#seccionHeroFondo');
-    const heroLogo = $('#seccionHeroLogo');
-    const heroNombre = $('#seccionHeroNombre');
-    if (hero && heroBtn && heroFondo && heroLogo && heroNombre) {
-      const conArte = cats.filter(function (c) { return c.caratula; });
-      const lista = (conArte.length ? conArte : cats).slice(0, 6);
-      let hIdx = 0;
-      const pintarHero = function () {
-        if (!lista.length) return;
-        const c = lista[hIdx % lista.length];
-        const nombre = c.nombre || c.id || '';
-        heroFondo.onerror = function () { heroFondo.onerror = null; heroFondo.src = placeholder(''); };
-        heroLogo.onerror = function () { heroLogo.onerror = null; heroLogo.src = placeholder(nombre); };
-        heroFondo.src = c.caratula || placeholder('');
-        heroLogo.src = c.caratula || placeholder(nombre);
-        heroNombre.textContent = nombre;
-        heroBtn.dataset.cat = c.id;
-      };
+      const heroBtn = $('#seccionHeroBtn');
+      const heroFondo = $('#seccionHeroFondo');
+      const heroLogo = $('#seccionHeroLogo');
+      const heroNombre = $('#seccionHeroNombre');
+      const heroPuntos = $('#seccionHeroPuntos');
+      if (hero && heroBtn && heroFondo && heroLogo && heroNombre) {
+        const conArte = cats.filter(function (c) { return c.caratula; });
+        const lista = (conArte.length ? conArte : cats).slice(0, 6);
+        let hIdx = 0;
+        if (heroPuntos) {
+          heroPuntos.innerHTML = '';
+          lista.forEach(function () {
+            const punto = document.createElement('i');
+            heroPuntos.appendChild(punto);
+          });
+        }
+        const pintarHero = function () {
+          if (!lista.length) return;
+          const pos = hIdx % lista.length;
+          const c = lista[pos];
+          const nombre = c.nombre || c.id || '';
+          heroFondo.onerror = function () { heroFondo.onerror = null; heroFondo.src = placeholder(''); };
+          heroLogo.onerror = function () { heroLogo.onerror = null; heroLogo.src = placeholder(nombre); };
+          heroFondo.src = c.caratula || placeholder('');
+          heroLogo.src = c.caratula || placeholder(nombre);
+          heroNombre.textContent = nombre;
+          heroBtn.dataset.cat = c.id;
+          if (heroPuntos) {
+            const puntos = heroPuntos.children;
+            for (let i = 0; i < puntos.length; i++) {
+              puntos[i].classList.toggle('on', i === pos);
+            }
+          }
+        };
       pintarHero();
       hero.hidden = false;
       heroBtn.onclick = function () {
