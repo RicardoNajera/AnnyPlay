@@ -939,8 +939,10 @@ function pintarHeroTrailer(info) {
       sitio: sitio
     };
     estado.heroSilencio = false;
-    arte.classList.remove('limpio');
-    arte.innerHTML = '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
+    estado.heroDesmuteado = false;
+    arte.classList.remove('limpio', 'listo');
+    arte.innerHTML = '<span class="hero-carga"></span>' +
+      '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>';
     arte.classList.remove('sin-arte');
     if (sitio === 'youtube') {
@@ -1022,12 +1024,46 @@ function crearHeroYouTube(arte, clave) {
             if (!estado.trailerActual || estado.trailerActual.clave !== clave) return;
             estado.heroListo = true;
             try {
-              if (estado.heroSilencio) ev.target.mute();
-              else { ev.target.unMute(); ev.target.setVolume(100); }
+              ev.target.mute();
               ev.target.playVideo();
             } catch (e) {}
           },
-          onStateChange: function () {}
+          onStateChange: function (ev) {
+            if (ev.data === 1) {
+              const arteActual = $('#detHeroArte');
+              if (arteActual) arteActual.classList.add('listo');
+              if (!estado.heroDesmuteado) {
+                estado.heroDesmuteado = true;
+                try {
+                  if (!estado.heroSilencio) {
+                    ev.target.unMute();
+                    ev.target.setVolume(100);
+                  }
+                  setTimeout(function () {
+                    try {
+                      const art = $('#detHeroArte');
+                      if (!estado.heroSilencio && ev.target.isMuted && ev.target.isMuted()) {
+                        estado.heroSilencio = true;
+                        const b = $('#heroSonido');
+                        if (b) b.innerHTML = ICO.mudo;
+                        const bc = $('#cineMute');
+                        if (bc) bc.innerHTML = ICO.mudo;
+                      }
+                      if (art && ev.target.isMuted && !ev.target.isMuted()) {
+                        const b2 = $('#heroSonido');
+                        if (b2) b2.innerHTML = ICO.sonido;
+                      }
+                    } catch (e) {}
+                  }, 450);
+                } catch (e) {}
+              }
+            } else if (ev.data === 3) {
+              const arteActual = $('#detHeroArte');
+              if (arteActual && !arteActual.classList.contains('listo')) {
+                arteActual.classList.remove('listo');
+              }
+            }
+          }
         }
       });
     } catch (e) {}
