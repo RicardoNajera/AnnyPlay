@@ -136,13 +136,9 @@ function fmtNum(n) {
 function ajustarEscalaHorizontal() {
   const v = $('#vistaSeccion');
   if (!v) return;
-  if (window.innerWidth > window.innerHeight) {
-    v.style.zoom = String(window.innerWidth / 1512);
-    v.style.width = '1512px';
-  } else {
-    v.style.zoom = '';
-    v.style.width = '';
-  }
+  v.style.zoom = '';
+  v.style.width = '';
+  v.style.maxWidth = '';
 }
 
 function cortarPaquete() {
