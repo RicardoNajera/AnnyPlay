@@ -5,6 +5,7 @@
   let sesion = null;
   let latido = null;
   let perfilesCache = [];
+  let modo = 'dueno';
   try { sesion = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { sesion = null; }
   if (!sesion || !sesion.token) sesion = null;
 
@@ -97,8 +98,19 @@
     if (!usuario || !clave) { msg.textContent = 'Escribe usuario y contraseña'; return; }
     msg.textContent = 'Verificando cuenta…';
     api('/cuenta/iptv/entrar', 'POST', { usuario: usuario, clave: clave, dispositivo: dispositivoId() }).then(function (d) {
-      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: { usuario: usuario, clave: clave } };
-      perfilesCache = d.perfiles || [];
+      try { localStorage.setItem('annyplay.usuario', usuario); } catch (e) {}
+      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos, credenciales: { usuario: usuario, clave: clave }, modo: modo };
+      let lista = d.perfiles || [];
+      if (modo === 'invitado') {
+        lista = lista.filter(function (p) { return p.tipo !== 'dueno' && !p.bloqueado; });
+        if (!lista.length) {
+          sesion = null;
+          guardar();
+          msg.textContent = 'El dueño aún no ha creado invitados (o están bloqueados)';
+          return;
+        }
+      }
+      perfilesCache = lista;
       guardar();
       msg.textContent = '';
       if (perfilesCache.length === 1) { elegirPerfil(perfilesCache[0]); return; }
@@ -498,6 +510,21 @@
     });
     const bEntrar = $('#cuentaEntrarBtn'); if (bEntrar) bEntrar.addEventListener('click', entrar);
     const bUsuario = $('#cuentaUsuarioBtn'); if (bUsuario) bUsuario.addEventListener('click', entrar);
+    const cambiarModo = function (nuevo) {
+      modo = nuevo;
+      const bd = $('#modoDueno'); const bi = $('#modoInvitado');
+      if (bd) bd.classList.toggle('on', modo === 'dueno');
+      if (bi) bi.classList.toggle('on', modo === 'invitado');
+      const btn = $('#cuentaEntrarBtn');
+      if (btn) btn.textContent = modo === 'invitado' ? 'Entrar como invitado' : 'Entrar como dueño';
+      const msg = $('#cuentaMsg'); if (msg) msg.textContent = '';
+    };
+    const btnDueno = $('#modoDueno'); if (btnDueno) btnDueno.addEventListener('click', function () { cambiarModo('dueno'); });
+    const btnInvitado = $('#modoInvitado'); if (btnInvitado) btnInvitado.addEventListener('click', function () { cambiarModo('invitado'); });
+    const usuarioInput = $('#cuentaUsuario');
+    if (usuarioInput) {
+      try { usuarioInput.value = localStorage.getItem('annyplay.usuario') || ''; } catch (e) {}
+    }
     const urlInput = $('#cuentaUrl');
     if (urlInput) {
       try { urlInput.value = localStorage.getItem('annyplay.m3u') || ''; } catch (e) {}

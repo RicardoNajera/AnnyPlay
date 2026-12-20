@@ -177,11 +177,23 @@ main{min-height:calc(100vh - 62px)}
 
 .instalar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:70;border:0;border-radius:999px;padding:12px 22px;background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#06121c;font:inherit;font-size:.86rem;font-weight:800;box-shadow:0 10px 26px rgba(56,189,248,.35)}
 .instalar[hidden]{display:none}
-.cuenta{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(100% 70% at 50% 0%,#10203a,#05070b 70%)}
+.cuenta{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(110% 75% at 50% 0%,#122a47,#05070b 72%);overflow:hidden}
+.cuenta::before{content:"";position:absolute;left:50%;top:38%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;background:conic-gradient(from 0deg,transparent,rgba(56,189,248,.22),transparent 55%);animation:cuentaGiro 12s linear infinite;pointer-events:none}
+@keyframes cuentaGiro{to{transform:rotate(360deg)}}
 .cuenta[hidden]{display:none}
-.cuenta-box{width:100%;max-width:360px;display:flex;flex-direction:column;gap:14px;background:rgba(10,14,20,.75);border:1px solid rgba(255,255,255,.09);border-radius:20px;padding:24px 20px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 20px 60px rgba(0,0,0,.6)}
-.cuenta-logo{text-align:center;font-weight:900;font-size:1.5rem;letter-spacing:.3px}
+.cuenta-box{position:relative;width:100%;max-width:370px;display:flex;flex-direction:column;gap:12px;background:rgba(10,14,20,.78);border:1px solid rgba(255,255,255,.1);border-radius:22px;padding:22px 18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 24px 70px rgba(0,0,0,.6),0 0 0 1px rgba(56,189,248,.08)}
+.cuenta-logo{text-align:center;font-weight:900;font-size:1.55rem;letter-spacing:.3px}
 .cuenta-logo span{color:#38bdf8}
+.cuenta-sub{margin:0;text-align:center;font-size:.7rem;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:#7fa8c9}
+.cuenta-modos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 4px}
+.cuenta-modo{display:flex;align-items:center;gap:8px;padding:10px 10px;border-radius:14px;border:1px solid #1e2533;background:linear-gradient(180deg,#111927,#0d131d);color:#9fb0c6;font:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s,color .15s,transform .12s}
+.cuenta-modo:active{transform:scale(.96)}
+.cuenta-modo .cm-ico{font-size:1.15rem;flex:0 0 auto}
+.cuenta-modo .cm-txt{display:flex;flex-direction:column;min-width:0}
+.cuenta-modo b{font-size:.76rem;font-weight:800;color:#dbe6f5;line-height:1.15}
+.cuenta-modo small{font-size:.6rem;color:#7d8ba3}
+.cuenta-modo.on{border-color:rgba(56,189,248,.65);background:linear-gradient(180deg,rgba(56,189,248,.2),rgba(14,165,233,.08));color:#eaf6ff}
+.cuenta-modo.on small{color:#9fd8f5}
 .cuenta-box input,.perfil-fila input{height:44px;border-radius:12px;border:1px solid #232b3a;background:#0e141d;color:#eef1f6;font:inherit;font-size:.95rem;padding:0 14px;outline:none;width:100%}
 .cuenta-box input:focus,.perfil-fila input:focus{border-color:#38bdf8}
 #cuentaEntrar,#cuentaPerfiles{display:flex;flex-direction:column;gap:10px}
