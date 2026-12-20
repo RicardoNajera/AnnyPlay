@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=26">
+<link rel="stylesheet" href="css/app.css?v=27">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -24,13 +24,21 @@
 
 <main>
   <section class="vista" id="vistaSeccion">
-    <div class="proximamente">
+    <div class="cat-cabecera" id="catCabecera" hidden>
+      <button class="cat-volver" id="catVolver" type="button">‹ Categorías</button>
+      <h2 id="catTitulo"></h2>
+      <span class="cat-info" id="catInfo"></span>
+    </div>
+    <div class="proximamente" id="seccionVacio">
       <div class="prox-icono">
         <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="2.5" y="4" width="19" height="13" rx="2.5"/><path d="M8 21h8M12 17v4"/></svg>
       </div>
       <h1 id="seccionTitulo">TV</h1>
       <p>Próximamente</p>
     </div>
+    <div class="grid" id="seccionCategorias" hidden></div>
+    <div class="grid" id="seccionItems" hidden></div>
+    <div class="sentinel" id="seccionSentinel" hidden></div>
   </section>
 
   <section class="vista" id="vistaBuscar" hidden>
@@ -120,6 +128,6 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=36"></script>
+<script src="js/app.js?v=37"></script>
 </body>
 </html>

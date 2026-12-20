@@ -68,7 +68,13 @@ const estado = {
   contextoVoz: null,
   vigilanciaVoz: null,
   vozSello: 0,
-  generoVoz: ''
+  generoVoz: '',
+  seccionActual: 'tv',
+  paqSecciones: null,
+  paqTs: 0,
+  paqObs: null,
+  paqGen: 0,
+  paqItems: []
 };
 
 function escapar(t) {
@@ -116,7 +122,184 @@ function abrirSeccion(id) {
     b.classList.toggle('activo', b.dataset.seccion === id);
   });
   const sec = SECCIONES.find(function (s) { return s.id === id; }) || SECCIONES[0];
+  estado.seccionActual = sec.id;
   $('#seccionTitulo').textContent = sec.nombre;
+  verCategoriasSeccion(sec.id);
+}
+
+function fmtNum(n) {
+  return Number(n || 0).toLocaleString('es');
+}
+
+function cortarPaquete() {
+  if (estado.paqObs) { try { estado.paqObs.disconnect(); } catch (e) {} estado.paqObs = null; }
+  estado.paqGen = (estado.paqGen || 0) + 1;
+  estado.paq = null;
+}
+
+function seccionesPaquete() {
+  const ahora = Date.now();
+  if (estado.paqSecciones && (ahora - estado.paqTs) < 60000) return Promise.resolve(estado.paqSecciones);
+  return fetch(API + '/paquete/secciones', { cache: 'no-store' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      estado.paqSecciones = d;
+      estado.paqTs = ahora;
+      return d;
+    });
+}
+
+function verCategoriasSeccion(seccion) {
+  cortarPaquete();
+  const cab = $('#catCabecera'); if (cab) cab.hidden = true;
+  const catGrid = $('#seccionCategorias');
+  const itemsGrid = $('#seccionItems');
+  const vacio = $('#seccionVacio');
+  const sent = $('#seccionSentinel');
+  if (itemsGrid) { itemsGrid.innerHTML = ''; itemsGrid.hidden = true; }
+  if (catGrid) { catGrid.innerHTML = ''; catGrid.hidden = true; }
+  if (sent) sent.hidden = true;
+  if (vacio) vacio.hidden = false;
+  estado.paqItems = [];
+  if (estado.vistaBuscar) return;
+  seccionesPaquete().then(function (d) {
+    if (estado.seccionActual !== seccion || estado.vistaBuscar) return;
+    const sec = (d.secciones || []).find(function (s) { return s.seccion === seccion; });
+    const cats = sec ? (sec.categorias || []) : [];
+    if (!cats.length) return;
+    if (vacio) vacio.hidden = true;
+    if (!catGrid) return;
+    catGrid.hidden = false;
+    catGrid.innerHTML = cats.map(function (c, i) {
+      const nombre = c.nombre || c.id;
+      return '<button class="card" data-i="' + i + '">' +
+        '<span class="card-poster">' +
+        '<img loading="lazy" alt="' + escapar(nombre) + '" src="' + escapar(c.caratula || '') + '" onerror="this.onerror=null;this.src=\'' + placeholder(nombre) + '\'">' +
+        '<span class="card-tag">' + escapar(fmtNum(c.total_paginas)) + ' json</span>' +
+        '</span>' +
+        '<span class="card-nombre">' + escapar(nombre) + '</span>' +
+        (c.total_items ? '<span class="card-anio">' + escapar(fmtNum(c.total_items)) + ' ítems</span>' : '') +
+        '</button>';
+    }).join('');
+    catGrid.querySelectorAll('.card').forEach(function (b) {
+      b.addEventListener('click', function () {
+        const c = cats[Number(b.dataset.i)];
+        if (c) verCategoriaSeccion(seccion, c);
+      });
+    });
+  }).catch(function () {});
+}
+
+function verCategoriaSeccion(seccion, cat) {
+  cortarPaquete();
+  const vacio = $('#seccionVacio'); if (vacio) vacio.hidden = true;
+  const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
+  const itemsGrid = $('#seccionItems');
+  if (!itemsGrid) return;
+  itemsGrid.hidden = false;
+  itemsGrid.innerHTML = '';
+  estado.paqItems = [];
+  const cab = $('#catCabecera'); if (cab) cab.hidden = false;
+  const t = $('#catTitulo'); if (t) t.textContent = cat.nombre || cat.id;
+  const inf = $('#catInfo'); if (inf) inf.textContent = 'cargando…';
+  const sent = $('#seccionSentinel'); if (sent) sent.hidden = false;
+  estado.paq = { seccion: seccion, categoria: cat.id, nombre: cat.nombre || cat.id, desde: 0, total: 0, cargando: false, fin: false, gen: estado.paqGen };
+  observarPaquete();
+  cargarMasPaquete();
+}
+
+function observarPaquete() {
+  const sent = $('#seccionSentinel');
+  if (!sent || !('IntersectionObserver' in window)) return;
+  estado.paqObs = new IntersectionObserver(function (ents) {
+    ents.forEach(function (en) { if (en.isIntersecting) cargarMasPaquete(); });
+  }, { rootMargin: '700px 0px' });
+  estado.paqObs.observe(sent);
+}
+
+function cargarMasPaquete() {
+  const p = estado.paq;
+  if (!p || p.cargando || p.fin) return;
+  const gen = p.gen;
+  p.cargando = true;
+  const url = API + '/paquete/items/' + encodeURIComponent(p.seccion) + '/' + encodeURIComponent(p.categoria) +
+    '?desde=' + p.desde + '&limite=150';
+  fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!estado.paq || estado.paq.gen !== gen) return;
+    const lista = d.items || [];
+    p.total = Number(d.total || 0);
+    p.desde += lista.length;
+    p.fin = !d.hay_mas || !lista.length;
+    const base = estado.paqItems.length;
+    lista.forEach(function (it) { estado.paqItems.push(it); });
+    const grid = $('#seccionItems');
+    if (grid && lista.length) {
+      grid.insertAdjacentHTML('beforeend', lista.map(function (it, k) {
+        const idx = base + k;
+        const titulo = it.titulo || '';
+        const esSerie = Array.isArray(it.temporadas);
+        return '<button class="card" data-i="' + idx + '">' +
+          '<span class="card-poster">' +
+          '<img loading="lazy" alt="' + escapar(titulo) + '" src="' + escapar(it.caratula || '') + '" onerror="this.onerror=null;this.src=\'' + placeholder(titulo) + '\'">' +
+          (esSerie ? '<span class="card-tag">Serie</span>' : '') +
+          '</span>' +
+          '<span class="card-nombre">' + escapar(titulo) + '</span>' +
+          '</button>';
+      }).join(''));
+    }
+    const inf = $('#catInfo');
+    if (inf) inf.textContent = fmtNum(p.desde) + ' de ' + fmtNum(p.total) + ' ítems';
+    p.cargando = false;
+    const sent = $('#seccionSentinel');
+    if (!p.fin && sent && sent.getBoundingClientRect().top < window.innerHeight + 700) setTimeout(cargarMasPaquete, 30);
+  }).catch(function () {
+    if (estado.paq && estado.paq.gen === gen) estado.paq.cargando = false;
+    const inf = $('#catInfo'); if (inf) inf.textContent = 'sin conexión';
+  });
+}
+
+function abrirFichaPaquete(item) {
+  if (!item) return;
+  cerrarDetalle();
+  estado.fichaToken += 1;
+  const poster = $('#detPoster');
+  poster.onerror = function () { poster.onerror = null; poster.src = placeholder(item.titulo); };
+  poster.src = item.caratula || placeholder(item.titulo);
+  $('#detTitulo').textContent = item.titulo || '';
+  $('#detTipo').textContent = Array.isArray(item.temporadas) ? 'Serie' : '';
+  $('#detMeta').textContent = '';
+  $('#detTmdb').innerHTML = '';
+  const caja = $('#detTemporadas');
+  caja.innerHTML = '';
+  if (Array.isArray(item.temporadas) && item.temporadas.length) {
+    item.temporadas.forEach(function (t) {
+      const det = document.createElement('details');
+      det.className = 'temp';
+      const eps = t.episodios || [];
+      const sum = document.createElement('summary');
+      sum.textContent = 'Temporada ' + t.temporada + ' · ' + eps.length + ' episodios';
+      det.appendChild(sum);
+      const ol = document.createElement('ol');
+      eps.forEach(function (ep, i) {
+        const li = document.createElement('li');
+        li.textContent = ep.titulo || ('Episodio ' + (i + 1));
+        if (ep.stream_url) {
+          li.className = 'jugable';
+          li.addEventListener('click', function () { reproducir(ep.stream_url, ep.titulo || item.titulo || ''); });
+        }
+        ol.appendChild(li);
+      });
+      det.appendChild(ol);
+      caja.appendChild(det);
+    });
+  } else if (item.stream_url) {
+    const btn = document.createElement('button');
+    btn.className = 'chip activo';
+    btn.textContent = 'Reproducir';
+    btn.addEventListener('click', function () { reproducir(item.stream_url, item.titulo || ''); });
+    caja.appendChild(btn);
+  }
+  $('#detalle').hidden = false;
 }
 
 function abrirBuscar() {
@@ -1584,6 +1767,13 @@ function iniciar() {
     }, true);
   }
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
+  $('#catVolver').addEventListener('click', function () { verCategoriasSeccion(estado.seccionActual); });
+  $('#seccionItems').addEventListener('click', function (e) {
+    const b = e.target && e.target.closest ? e.target.closest('.card') : null;
+    if (!b) return;
+    const item = (estado.paqItems || [])[Number(b.dataset.i)];
+    if (item) abrirFichaPaquete(item);
+  });
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;

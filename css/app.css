@@ -22,6 +22,15 @@ main{min-height:calc(100vh - 62px)}
 .proximamente p{margin:0;color:#7d8ba3;font-size:.9rem}
 
 .buscador{position:relative;display:flex;gap:8px;align-items:center}
+.cat-cabecera{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.cat-cabecera[hidden]{display:none}
+.cat-volver{flex:0 0 auto;border:1px solid #232b3a;background:#141a24;color:#38bdf8;font:inherit;font-size:.78rem;font-weight:800;padding:8px 12px;border-radius:10px}
+.cat-volver:active{transform:scale(.95)}
+.cat-cabecera h2{margin:0;font-size:.95rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-info{font-size:.7rem;color:#7d8ba3;white-space:nowrap}
+.sentinel{height:1px}
+.sentinel[hidden]{display:none}
+.grid[hidden]{display:none}
 .buscador input{flex:1;height:46px;border-radius:12px;border:1px solid #232b3a;background:#141a24;color:#eef1f6;font-size:1rem;padding:0 14px;outline:none}
 .buscador input:focus{border-color:#38bdf8}
 .buscador input::-webkit-search-cancel-button{display:none}
