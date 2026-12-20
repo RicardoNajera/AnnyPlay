@@ -149,15 +149,47 @@ function seccionesPaquete() {
     });
 }
 
+function imagenPaquete(src, texto) {
+  const img = document.createElement('img');
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  img.alt = texto || '';
+  img.addEventListener('error', function () {
+    if (img.dataset.fb) return;
+    img.dataset.fb = '1';
+    img.src = placeholder(texto || '');
+  });
+  img.src = src || placeholder(texto || '');
+  return img;
+}
+
+function tarjetaCategoria(cat, clase, onTap) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = clase;
+  const nombre = cat.nombre || cat.id || '';
+  b.appendChild(imagenPaquete(cat.caratula, nombre));
+  const t = document.createElement('span');
+  t.className = clase === 'carrusel-item' ? 'carrusel-nombre' : 'cat-grande-nombre';
+  t.textContent = nombre;
+  b.appendChild(t);
+  b.addEventListener('click', function () { onTap(cat); });
+  return b;
+}
+
 function verCategoriasSeccion(seccion) {
   cortarPaquete();
   const cab = $('#catCabecera'); if (cab) cab.hidden = true;
   const catGrid = $('#seccionCategorias');
+  const carrusel = $('#seccionCarrusel');
+  const pista = $('#seccionCarruselPista');
   const itemsGrid = $('#seccionItems');
   const vacio = $('#seccionVacio');
   const sent = $('#seccionSentinel');
   if (itemsGrid) { itemsGrid.innerHTML = ''; itemsGrid.hidden = true; }
   if (catGrid) { catGrid.innerHTML = ''; catGrid.hidden = true; }
+  if (pista) pista.innerHTML = '';
+  if (carrusel) carrusel.hidden = true;
   if (sent) sent.hidden = true;
   if (vacio) vacio.hidden = false;
   estado.paqItems = [];
@@ -168,31 +200,33 @@ function verCategoriasSeccion(seccion) {
     const cats = sec ? (sec.categorias || []) : [];
     if (!cats.length) return;
     if (vacio) vacio.hidden = true;
-    if (!catGrid) return;
-    catGrid.hidden = false;
-    catGrid.innerHTML = cats.map(function (c, i) {
-      const nombre = c.nombre || c.id;
-      return '<button class="card" data-i="' + i + '">' +
-        '<span class="card-poster">' +
-        '<img loading="lazy" alt="' + escapar(nombre) + '" src="' + escapar(c.caratula || '') + '" onerror="this.onerror=null;this.src=\'' + placeholder(nombre) + '\'">' +
-        '<span class="card-tag">' + escapar(fmtNum(c.total_paginas)) + ' json</span>' +
-        '</span>' +
-        '<span class="card-nombre">' + escapar(nombre) + '</span>' +
-        (c.total_items ? '<span class="card-anio">' + escapar(fmtNum(c.total_items)) + ' ítems</span>' : '') +
-        '</button>';
-    }).join('');
-    catGrid.querySelectorAll('.card').forEach(function (b) {
-      b.addEventListener('click', function () {
-        const c = cats[Number(b.dataset.i)];
-        if (c) verCategoriaSeccion(seccion, c);
-      });
-    });
+    const abrir = function (c) { verCategoriaSeccion(seccion, c); };
+
+    if (carrusel && pista) {
+      const destacadas = cats.slice(0, 18);
+      const doble = destacadas.concat(destacadas);
+      const fragC = document.createDocumentFragment();
+      doble.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, 'carrusel-item', abrir)); });
+      pista.innerHTML = '';
+      pista.appendChild(fragC);
+      pista.style.animationDuration = Math.max(30, doble.length * 3.2) + 's';
+      carrusel.hidden = false;
+    }
+
+    if (catGrid) {
+      const fragG = document.createDocumentFragment();
+      cats.forEach(function (c) { fragG.appendChild(tarjetaCategoria(c, 'cat-grande', abrir)); });
+      catGrid.innerHTML = '';
+      catGrid.appendChild(fragG);
+      catGrid.hidden = false;
+    }
   }).catch(function () {});
 }
 
 function verCategoriaSeccion(seccion, cat) {
   cortarPaquete();
   const vacio = $('#seccionVacio'); if (vacio) vacio.hidden = true;
+  const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
   const itemsGrid = $('#seccionItems');
   if (!itemsGrid) return;
@@ -201,7 +235,7 @@ function verCategoriaSeccion(seccion, cat) {
   estado.paqItems = [];
   const cab = $('#catCabecera'); if (cab) cab.hidden = false;
   const t = $('#catTitulo'); if (t) t.textContent = cat.nombre || cat.id;
-  const inf = $('#catInfo'); if (inf) inf.textContent = 'cargando…';
+  const inf = $('#catInfo'); if (inf) inf.textContent = '';
   const sent = $('#seccionSentinel'); if (sent) sent.hidden = false;
   estado.paq = { seccion: seccion, categoria: cat.id, nombre: cat.nombre || cat.id, desde: 0, total: 0, cargando: false, fin: false, gen: estado.paqGen };
   observarPaquete();
@@ -234,18 +268,25 @@ function cargarMasPaquete() {
     lista.forEach(function (it) { estado.paqItems.push(it); });
     const grid = $('#seccionItems');
     if (grid && lista.length) {
-      grid.insertAdjacentHTML('beforeend', lista.map(function (it, k) {
+      const frag = document.createDocumentFragment();
+      lista.forEach(function (it, k) {
         const idx = base + k;
         const titulo = it.titulo || '';
-        const esSerie = Array.isArray(it.temporadas);
-        return '<button class="card" data-i="' + idx + '">' +
-          '<span class="card-poster">' +
-          '<img loading="lazy" alt="' + escapar(titulo) + '" src="' + escapar(it.caratula || '') + '" onerror="this.onerror=null;this.src=\'' + placeholder(titulo) + '\'">' +
-          (esSerie ? '<span class="card-tag">Serie</span>' : '') +
-          '</span>' +
-          '<span class="card-nombre">' + escapar(titulo) + '</span>' +
-          '</button>';
-      }).join(''));
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'card';
+        card.dataset.i = String(idx);
+        const poster = document.createElement('span');
+        poster.className = 'card-poster';
+        poster.appendChild(imagenPaquete(it.caratula, titulo));
+        const nom = document.createElement('span');
+        nom.className = 'card-nombre';
+        nom.textContent = titulo;
+        card.appendChild(poster);
+        card.appendChild(nom);
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
     }
     const inf = $('#catInfo');
     if (inf) inf.textContent = fmtNum(p.desde) + ' de ' + fmtNum(p.total) + ' ítems';
