@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -59,12 +59,15 @@
 <div class="sheet" id="detalle" hidden>
   <div class="sheet-box">
     <button class="sheet-close" id="cerrarDetalle" type="button">✕</button>
-    <div class="det-head">
-      <div class="det-poster"><img id="detPoster" alt=""></div>
-      <div class="det-info">
-        <span class="det-tipo" id="detTipo"></span>
-        <h2 id="detTitulo"></h2>
-        <p id="detMeta"></p>
+    <div class="det-hero" id="detHero">
+      <div class="det-hero-arte" id="detHeroArte"></div>
+      <div class="det-hero-pie">
+        <div class="det-poster"><img id="detPoster" alt=""></div>
+        <div class="det-info">
+          <span class="det-tipo" id="detTipo"></span>
+          <h2 id="detTitulo"></h2>
+          <p id="detMeta"></p>
+        </div>
       </div>
     </div>
     <div id="detTmdb"></div>
@@ -103,6 +106,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=25"></script>
+<script src="js/app.js?v=26"></script>
 </body>
 </html>

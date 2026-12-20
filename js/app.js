@@ -811,22 +811,14 @@ function pintarTmdb(info) {
   if (!info) {
     caja.innerHTML = '';
     pintarFondoTrailer(null);
+    pintarHeroTrailer(null);
     return;
   }
 
   pintarFondoTrailer(null);
+  pintarHeroTrailer(info);
 
   let html = '';
-  if (info.trailer) {
-    html += '<div class="mini-trailer" id="miniTrailer" role="button" aria-label="Ver tráiler">' +
-      '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo') + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
-      '<span class="mini-tag">TRÁILER</span>' +
-      '<span class="mini-ampliar">⛶</span>' +
-      '</div>';
-  } else if (info.imagenes.length) {
-    html += '<div class="mini-trailer solo-imagen"><img src="' + escapar(info.imagenes[0]) + '" alt="">' +
-      '<span class="mini-tag">AVANCE</span></div>';
-  }
   const linea = [];
   if (info.nota) linea.push('<b>' + escapar(info.nota) + '</b> / 10');
   if (info.generos) linea.push(escapar(info.generos));
@@ -880,6 +872,28 @@ function pintarTmdb(info) {
     botonTrailer.addEventListener('click', function () {
       abrirCine(info.trailer, info.trailerNombre || 'Tráiler', info.trailerSitio || 'youtube');
     });
+  }
+}
+
+function pintarHeroTrailer(info) {
+  const arte = $('#detHeroArte');
+  if (!arte) return;
+  estado.trailerActual = null;
+  if (info && info.trailer) {
+    estado.trailerActual = {
+      clave: info.trailer,
+      titulo: info.trailerNombre || 'Tráiler',
+      sitio: info.trailerSitio || 'youtube'
+    };
+    arte.innerHTML = '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo') + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
+      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar">⛶</span>';
+    arte.classList.remove('sin-arte');
+  } else if (info && info.imagenes && info.imagenes.length) {
+    arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
+    arte.classList.remove('sin-arte');
+  } else {
+    arte.innerHTML = '';
+    arte.classList.add('sin-arte');
   }
 }
 
@@ -993,6 +1007,7 @@ function abrirFicha(res) {
   $('#detTipo').textContent = '';
   $('#detTemporadas').innerHTML = '';
   $('#detTmdb').innerHTML = '<div class="det-cargando">Cargando ficha…</div>';
+  pintarHeroTrailer(null);
   $('#detalle').hidden = false;
 
   tmdbBuscar(res.titulo, res.anio).then(function (info) {
@@ -1302,6 +1317,10 @@ function iniciar() {
   });
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
   $('#cineCerrar').addEventListener('click', cerrarCine);
+  $('#detHeroArte').addEventListener('click', function () {
+    const t = estado.trailerActual;
+    if (t) abrirCine(t.clave, t.titulo, t.sitio);
+  });
   $('#video').addEventListener('error', function () {
     const url = estado.urlActual;
     if (!url) return;

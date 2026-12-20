@@ -142,6 +142,20 @@ main{min-height:calc(100vh - 62px)}
 .mini-trailer::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.04) 40%,rgba(0,0,0,.62) 100%);pointer-events:none}
 .mini-tag{position:absolute;left:12px;bottom:11px;z-index:2;font-size:.66rem;font-weight:900;letter-spacing:1.6px;color:#e0f2fe;text-shadow:0 1px 6px rgba(0,0,0,.85)}
 .mini-ampliar{position:absolute;right:10px;bottom:10px;z-index:2;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:.95rem;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:heroPulso 2.4s ease-in-out infinite}
+.det-hero{position:relative;margin:-18px -16px 4px}
+.det-hero-arte{position:relative;aspect-ratio:16/9;background:#05070b;overflow:hidden;cursor:pointer;border-bottom:1px solid rgba(56,189,248,.16)}
+.det-hero-arte.sin-arte{background:linear-gradient(135deg,#101a2a 0%,#0a0f18 60%,#0d1522 100%);cursor:default}
+.det-hero-arte iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;transform:scale(1.25)}
+.det-hero-arte img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.det-hero-arte::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.02) 38%,rgba(16,21,29,.62) 76%,rgba(16,21,29,1) 100%);pointer-events:none;z-index:1}
+.det-hero-arte .mini-tag{z-index:2;top:12px;bottom:auto;left:14px;padding:4px 9px;border-radius:999px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.det-hero-arte .mini-ampliar{top:12px;bottom:auto;right:14px}
+.det-hero-pie{position:relative;z-index:3;display:grid;grid-template-columns:112px 1fr;gap:14px;align-items:end;margin-top:-62px;padding:0 2px 0 0}
+.det-hero-pie .det-poster{width:112px;border-radius:14px;overflow:hidden;background:#151b26;border:1px solid rgba(255,255,255,.22);box-shadow:0 18px 42px rgba(0,0,0,.65),0 0 0 1px rgba(56,189,248,.18);animation:detPosterWow .7s cubic-bezier(.18,.89,.32,1.28)}
+@keyframes detPosterWow{0%{opacity:0;transform:translateY(28px) scale(.8) rotate(-3deg)}60%{opacity:1;transform:translateY(-5px) scale(1.04) rotate(.7deg)}100%{opacity:1;transform:translateY(0) scale(1) rotate(0)}}
+.det-hero-pie .det-info{padding-bottom:2px;min-width:0}
+.det-hero-pie .det-info h2{color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.65)}
+.det-hero-pie .det-info p{color:#a9bbd2}
 .cine{position:fixed;inset:0;z-index:120;background:#000}
 .cine[hidden]{display:none}
 .cine iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
