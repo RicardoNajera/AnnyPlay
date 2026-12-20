@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=53">
+<link rel="stylesheet" href="css/app.css?v=54">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -50,6 +50,13 @@
         <span class="cont-perfil" id="contPerfil"></span>
       </div>
       <div class="cont-pista" id="contPista"></div>
+    </div>
+    <div class="rec-fila" id="recFila" hidden>
+      <div class="cont-cab">
+        <h3><span class="rec-punto"></span>Recomendadas para ti</h3>
+        <span class="cont-perfil" id="recPerfil"></span>
+      </div>
+      <div class="cont-pista" id="recPista"></div>
     </div>
     <div class="carrusel" id="seccionCarrusel" hidden>
       <div class="carrusel-pista" id="seccionCarruselPista"></div>
@@ -112,8 +119,16 @@
   <div class="pl-ui">
     <div class="pl-top">
       <span class="pl-titulo" id="plTitulo"></span>
+      <div class="pl-acciones" id="plAcciones">
+        <button class="pl-acc" id="plLike" type="button" aria-label="Me gusta">♥</button>
+        <button class="pl-acc" id="plDislike" type="button" aria-label="No me gusta">👎</button>
+        <button class="pl-acc" id="plCompartir" type="button" aria-label="Compartir">↗</button>
+        <button class="pl-acc" id="plAjustes" type="button" aria-label="Calidad">⚙</button>
+      </div>
       <button class="pl-cerrar" id="cerrarPlayer" type="button" aria-label="Cerrar">✕</button>
     </div>
+    <div class="pl-calidad" id="plCalidad" hidden></div>
+    <div class="pl-aviso" id="plAviso" hidden></div>
     <div class="pl-centro">
       <button class="pl-grande" id="plPlay" type="button" aria-label="Reproducir">▶</button>
     </div>
@@ -224,7 +239,7 @@
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=66"></script>
-<script src="js/cuenta.js?v=13"></script>
+<script src="js/app.js?v=67"></script>
+<script src="js/cuenta.js?v=14"></script>
 </body>
 </html>

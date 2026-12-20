@@ -289,6 +289,18 @@
     return api('/listas', 'GET', null, { token: sesion.token });
   }
 
+  function recomendar(item) {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
+    return api('/recomendar', 'POST', {
+      token: sesion.token, url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: item.tipo || 'pelicula'
+    });
+  }
+
+  function obtenerRecomendadas() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ recomendadas: [] });
+    return api('/recomendadas', 'GET', null, { token: sesion.token });
+  }
+
   function toggleLista(item, lista) {
     if (!sesion || !sesion.token) return Promise.reject();
     return api('/lista', 'POST', {
@@ -400,6 +412,8 @@
     listasDe: listasDe,
     eliminarHistorial: eliminarHistorial,
     continuar: obtenerContinuar,
+    recomendar: recomendar,
+    recomendadas: obtenerRecomendadas,
     revisar: function () { return latidoUnaVez(); }
   };
   function cerrarSesion() {

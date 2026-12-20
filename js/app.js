@@ -157,14 +157,17 @@ function cortarPaquete() {
 
 function seccionesPaquete() {
   const ahora = Date.now();
-  if (estado.paqSecciones && (ahora - estado.paqTs) < 60000) return Promise.resolve(estado.paqSecciones);
-  return fetch(API + '/paquete/secciones', { cache: 'no-store' })
+  if (estado.paqSecciones && (ahora - estado.paqTs) < 300000) return Promise.resolve(estado.paqSecciones);
+  if (estado.paqSeccionesPromesa) return estado.paqSeccionesPromesa;
+  estado.paqSeccionesPromesa = fetch(API + '/paquete/secciones', { cache: 'no-store' })
     .then(function (r) { return r.json(); })
     .then(function (d) {
       estado.paqSecciones = d;
       estado.paqTs = ahora;
+      estado.paqSeccionesPromesa = null;
       return d;
-    });
+    }).catch(function (e) { estado.paqSeccionesPromesa = null; throw e; });
+  return estado.paqSeccionesPromesa;
 }
 
 function imagenPaquete(src, texto) {
@@ -256,6 +259,7 @@ function verCategoriasSeccion(seccion) {
   estado.paqItems = [];
   if (estado.vistaBuscar) return;
   pintarContinuar();
+  pintarRecomendadas();
   seccionesPaquete().then(function (d) {
     if (estado.seccionActual !== seccion || estado.vistaBuscar) return;
     const sec = (d.secciones || []).find(function (s) { return s.seccion === seccion; });
@@ -453,9 +457,54 @@ function iniciarCarrusel(caja) {
   estado.carruselRaf = requestAnimationFrame(paso);
 }
 
+const PAQ_CACHE = new Map();
+
+function pintarCardsPaquete(lista, base, esTvLista) {
+  const grid = $('#seccionItems');
+  if (!grid || !lista.length) return;
+  const frag = document.createDocumentFragment();
+  lista.forEach(function (it, k) {
+    const idx = base + k;
+    const titulo = it.titulo || '';
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.dataset.i = String(idx);
+    if (esTvLista) {
+      card.className = 'tv-canal';
+      const ico = document.createElement('span');
+      ico.className = 'tvc-ico';
+      ico.appendChild(imagenPaquete(it.caratula, titulo));
+      const txt = document.createElement('span');
+      txt.className = 'tvc-txt';
+      const nomTv = document.createElement('b');
+      nomTv.textContent = titulo;
+      const vivoTv = document.createElement('span');
+      vivoTv.className = 'tvc-vivo';
+      vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
+      txt.appendChild(nomTv);
+      txt.appendChild(vivoTv);
+      card.appendChild(ico);
+      card.appendChild(txt);
+    } else {
+      card.className = 'card';
+      const poster = document.createElement('span');
+      poster.className = 'card-poster';
+      poster.appendChild(imagenPaquete(it.caratula, titulo));
+      const nom = document.createElement('span');
+      nom.className = 'card-nombre';
+      nom.textContent = titulo;
+      card.appendChild(poster);
+      card.appendChild(nom);
+    }
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+}
+
 function verCategoriaSeccion(seccion, cat) {
   cortarPaquete();
   const cf = $('#contFila'); if (cf) cf.hidden = true;
+  const rf = $('#recFila'); if (rf) rf.hidden = true;
   const hero = $('#seccionHero'); if (hero) hero.hidden = true;
   const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
@@ -469,9 +518,19 @@ function verCategoriaSeccion(seccion, cat) {
   const t = $('#catTitulo'); if (t) t.textContent = cat.nombre || cat.id;
   const inf = $('#catInfo'); if (inf) inf.textContent = '';
   const sent = $('#seccionSentinel'); if (sent) sent.hidden = false;
-  estado.paq = { seccion: seccion, categoria: cat.id, nombre: cat.nombre || cat.id, desde: 0, total: 0, cargando: false, fin: false, gen: estado.paqGen };
+  const clave = seccion + '|' + cat.id;
+  estado.paq = { seccion: seccion, categoria: cat.id, nombre: cat.nombre || cat.id, desde: 0, total: 0, cargando: false, fin: false, gen: estado.paqGen, clave: clave };
+  const cache = PAQ_CACHE.get(clave);
+  if (cache && cache.items && cache.items.length) {
+    estado.paqItems = cache.items.slice();
+    pintarCardsPaquete(estado.paqItems, 0, seccion === 'tv');
+    estado.paq.desde = estado.paqItems.length;
+    estado.paq.total = cache.total || estado.paqItems.length;
+    estado.paq.fin = !cache.hay_mas;
+    if (inf) inf.textContent = fmtNum(estado.paq.desde) + ' de ' + fmtNum(estado.paq.total) + ' ítems';
+  }
   observarPaquete();
-  cargarMasPaquete();
+  if (!estado.paq.fin) cargarMasPaquete();
 }
 
 function observarPaquete() {
@@ -498,46 +557,18 @@ function cargarMasPaquete() {
     p.fin = !d.hay_mas || !lista.length;
     const base = estado.paqItems.length;
     lista.forEach(function (it) { estado.paqItems.push(it); });
-    const grid = $('#seccionItems');
-    if (grid && lista.length) {
-      const frag = document.createDocumentFragment();
-      const esTvLista = p.seccion === 'tv';
-      lista.forEach(function (it, k) {
-        const idx = base + k;
-        const titulo = it.titulo || '';
-        const card = document.createElement('button');
-        card.type = 'button';
-        card.dataset.i = String(idx);
-        if (esTvLista) {
-          card.className = 'tv-canal';
-          const ico = document.createElement('span');
-          ico.className = 'tvc-ico';
-          ico.appendChild(imagenPaquete(it.caratula, titulo));
-          const txt = document.createElement('span');
-          txt.className = 'tvc-txt';
-          const nomTv = document.createElement('b');
-          nomTv.textContent = titulo;
-          const vivoTv = document.createElement('span');
-          vivoTv.className = 'tvc-vivo';
-          vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
-          txt.appendChild(nomTv);
-          txt.appendChild(vivoTv);
-          card.appendChild(ico);
-          card.appendChild(txt);
-        } else {
-          card.className = 'card';
-          const poster = document.createElement('span');
-          poster.className = 'card-poster';
-          poster.appendChild(imagenPaquete(it.caratula, titulo));
-          const nom = document.createElement('span');
-          nom.className = 'card-nombre';
-          nom.textContent = titulo;
-          card.appendChild(poster);
-          card.appendChild(nom);
-        }
-        frag.appendChild(card);
-      });
-      grid.appendChild(frag);
+    const esTvLista = p.seccion === 'tv';
+    if (lista.length) {
+      try {
+        if (PAQ_CACHE.size > 40) PAQ_CACHE.clear();
+        const clave = p.clave || (p.seccion + '|' + p.categoria);
+        const cache = PAQ_CACHE.get(clave) || { items: [], total: 0, hay_mas: true };
+        lista.forEach(function (it) { cache.items.push(it); });
+        cache.total = p.total;
+        cache.hay_mas = !p.fin;
+        PAQ_CACHE.set(clave, cache);
+      } catch (e) {}
+      pintarCardsPaquete(lista, base, esTvLista);
     }
     const inf = $('#catInfo');
     if (inf) inf.textContent = fmtNum(p.desde) + ' de ' + fmtNum(p.total) + ' ítems';
@@ -1940,6 +1971,8 @@ function limpiarReproductor() {
   const video = $('#video');
   if (estado.hls) { try { estado.hls.destroy(); } catch (e) {} estado.hls = null; }
   if (estado.ts) { try { estado.ts.destroy(); } catch (e) {} estado.ts = null; }
+  estado.hlsNiveles = [];
+  const cal = $('#plCalidad'); if (cal) cal.hidden = true;
   video.pause();
   video.removeAttribute('src');
   video.load();
@@ -1948,13 +1981,21 @@ function limpiarReproductor() {
 function abrirHls(url) {
   const video = $('#video');
   if (window.Hls && window.Hls.isSupported()) {
-    estado.hls = new window.Hls({ enableWorker: true, lowLatencyMode: true });
+    estado.hls = new window.Hls({ enableWorker: true, lowLatencyMode: true, startLevel: -1 });
     estado.hls.loadSource(url);
     estado.hls.attachMedia(video);
+    estado.hls.on(window.Hls.Events.MANIFEST_PARSED, function (evt, data) {
+      try {
+        const lv = (data && data.levels) || estado.hls.levels || [];
+        estado.hlsNiveles = lv.map(function (l) { return { height: l.height || 0, bitrate: l.bitrate || 0 }; });
+        estado.hls.currentLevel = -1;
+      } catch (e) { estado.hlsNiveles = []; }
+    });
     estado.hls.on(window.Hls.Events.ERROR, function (evt, data) {
       if (data && data.fatal) {
         estado.hls.destroy();
         estado.hls = null;
+        estado.hlsNiveles = [];
         video.src = url;
       }
     });
@@ -2080,6 +2121,13 @@ function reproducir(url, titulo, inicio) {
   };
   estado.ultimoReporte = performance.now();
   estado.inicioVideo = inicio || 0;
+  const esTvVideo = tipoReproduccion(url) === 'tv';
+  cont.classList.toggle('tv-player', esTvVideo);
+  const cal = $('#plCalidad'); if (cal) cal.hidden = true;
+  const av = $('#plAviso'); if (av) av.hidden = true;
+  const lk = $('#plLike'); if (lk) lk.classList.remove('on');
+  const dk = $('#plDislike'); if (dk) dk.classList.remove('on', 'dis');
+  estado.hlsNiveles = [];
   if (window.ApCuenta && window.ApCuenta.reportar) {
     window.ApCuenta.reportar({
       tipo: estado.metaVideo.tipo,
@@ -2107,6 +2155,7 @@ function reproducir(url, titulo, inicio) {
   const p = video.play();
   if (p && p.catch) p.catch(function () {});
   mostrarControles();
+  if (!esTvVideo) actualizarAccionesPlayer();
   if (window.ApCuenta && window.ApCuenta.revisar) window.ApCuenta.revisar();
 }
 
@@ -2115,6 +2164,7 @@ function cerrarPlayer() {
   estado.metaVideo = null;
   limpiarReproductor();
   const cont = $('#player');
+  cont.classList.remove('tv-player');
   cont.hidden = true;
   cont.classList.remove('cargando', 'oculto', 'detenido');
   if (document.fullscreenElement === cont && document.exitFullscreen) {
@@ -2123,6 +2173,89 @@ function cerrarPlayer() {
     try { document.webkitExitFullscreen(); } catch (e) {}
   }
   setTimeout(pintarContinuar, 600);
+}
+
+let avisoPlayerTimer = null;
+
+function mostrarAvisoPlayer(texto) {
+  const av = $('#plAviso');
+  if (!av) return;
+  av.textContent = texto;
+  av.hidden = false;
+  if (avisoPlayerTimer) clearTimeout(avisoPlayerTimer);
+  avisoPlayerTimer = setTimeout(function () { av.hidden = true; }, 1900);
+}
+
+function actualizarAccionesPlayer() {
+  if (!estado.metaVideo || !window.ApCuenta || !window.ApCuenta.listasDe) return;
+  const url = estado.metaVideo.url;
+  window.ApCuenta.listasDe(url).then(function (e) {
+    if (!estado.metaVideo || estado.metaVideo.url !== url) return;
+    const lk = $('#plLike');
+    const dk = $('#plDislike');
+    if (lk) lk.classList.toggle('on', !!(e && e.me_gusta));
+    if (dk) { dk.classList.toggle('on', !!(e && e.no_me_gusta)); dk.classList.toggle('dis', !!(e && e.no_me_gusta)); }
+  }).catch(function () {});
+}
+
+function alternarAccionPlayer(lista) {
+  if (!estado.metaVideo) return;
+  if (!window.ApCuenta || !window.ApCuenta.toggleLista || !window.ApCuenta.sesion || !window.ApCuenta.sesion()) {
+    mostrarAvisoPlayer('Inicia sesión para guardar');
+    return;
+  }
+  const meta = {
+    url: estado.metaVideo.url,
+    titulo: estado.metaVideo.titulo,
+    caratula: estado.metaVideo.caratula,
+    tipo: estado.metaVideo.tipo
+  };
+  window.ApCuenta.toggleLista(meta, lista).then(function (r) {
+    if (!r || !r.estados) return;
+    const lk = $('#plLike');
+    const dk = $('#plDislike');
+    if (lk) lk.classList.toggle('on', !!r.estados.me_gusta);
+    if (dk) { dk.classList.toggle('on', !!r.estados.no_me_gusta); dk.classList.toggle('dis', !!r.estados.no_me_gusta); }
+    if (lista === 'me_gusta') mostrarAvisoPlayer(r.estados.me_gusta ? 'Te gusta ✓' : 'Me gusta quitado');
+    else mostrarAvisoPlayer(r.estados.no_me_gusta ? 'No te gusta registrado' : 'No me gusta quitado');
+  }).catch(function () { mostrarAvisoPlayer('Inicia sesión para guardar'); });
+}
+
+function pintarCalidad() {
+  const caja = $('#plCalidad');
+  if (!caja) return;
+  caja.innerHTML = '';
+  const crear = function (etiqueta, sub, nivel, activo) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pl-cal-item' + (activo ? ' on' : '');
+    b.innerHTML = '<span>' + escapar(etiqueta) + '</span>' + (sub ? '<small>' + escapar(sub) + '</small>' : '');
+    b.addEventListener('click', function () {
+      if (estado.hls) {
+        try { estado.hls.currentLevel = nivel; if (nivel >= 0) estado.hls.loadLevel = nivel; } catch (e) {}
+      }
+      caja.hidden = true;
+      mostrarAvisoPlayer('Calidad: ' + etiqueta);
+    });
+    caja.appendChild(b);
+  };
+  const niveles = estado.hlsNiveles || [];
+  if (estado.hls && niveles.length) {
+    const actual = typeof estado.hls.currentLevel === 'number' && estado.hls.currentLevel >= -1 ? estado.hls.currentLevel : -1;
+    crear('Automática', 'Máxima · 100%', -1, actual === -1);
+    niveles.map(function (n, i) { return { n: n, i: i }; })
+      .sort(function (a, b) { return (b.n.height || b.n.bitrate || 0) - (a.n.height || a.n.bitrate || 0); })
+      .forEach(function (o) {
+        const alto = o.n.height || 0;
+        const et = alto ? (alto + 'p') : (Math.round((o.n.bitrate || 0) / 1000) + ' kbps');
+        crear(et, alto ? '100%' : '', o.i, actual === o.i);
+      });
+  } else {
+    const info = document.createElement('div');
+    info.className = 'pl-cal-item on';
+    info.innerHTML = '<span>Calidad original</span><small>100%</small>';
+    caja.appendChild(info);
+  }
 }
 
 function prepararPlayer() {
@@ -2258,8 +2391,7 @@ function configurarInstalacion() {
 function tiposContinuarDeSeccion(sec) {
   if (sec === 'peliculas') return ['pelicula'];
   if (sec === 'series') return ['serie'];
-  if (sec === 'tv' || sec === 'tv_en_vivo') return ['tv'];
-  return ['pelicula', 'serie', 'tv'];
+  return [];
 }
 
 function pintarContinuar() {
@@ -2316,6 +2448,61 @@ function pintarContinuar() {
   }).catch(function () { fila.hidden = true; });
 }
 
+function pintarRecomendadas() {
+  const fila = $('#recFila');
+  const pista = $('#recPista');
+  if (!fila || !pista) return;
+  if (!window.ApCuenta || !window.ApCuenta.recomendadas) { fila.hidden = true; return; }
+  const sec = estado.seccionActual || 'tv';
+  if (sec !== 'peliculas' && sec !== 'series') { fila.hidden = true; pista.innerHTML = ''; return; }
+  window.ApCuenta.recomendadas().then(function (d) {
+    if (sec !== estado.seccionActual) return;
+    const items = ((d && d.recomendadas) || []).filter(function (it) {
+      return sec === 'series' ? it.tipo === 'serie' : it.tipo === 'pelicula';
+    });
+    if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
+    pista.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    items.slice(0, 15).forEach(function (it) {
+      const card = document.createElement('div');
+      card.className = 'rec-card';
+      const tipo = it.tipo === 'serie' ? 'Serie' : 'Película';
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'rec-abrir';
+      abrir.innerHTML =
+        '<span class="rec-art">' +
+          '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+          '<span class="rec-velo"></span>' +
+          '<span class="rec-tipo">' + tipo + '</span>' +
+          '<span class="rec-de">De ' + escapar(it.de || 'AnnyPlay') + '</span>' +
+        '</span>' +
+        '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
+      const img = abrir.querySelector('img');
+      if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
+      abrir.addEventListener('click', function () { reproducir(it.url, it.titulo, 0); });
+      const guardar = document.createElement('button');
+      guardar.type = 'button';
+      guardar.className = 'rec-guardar';
+      guardar.textContent = '＋ Ver después';
+      guardar.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+        window.ApCuenta.toggleLista({ url: it.url, titulo: it.titulo, caratula: it.caratula, tipo: it.tipo || 'pelicula' }, 'ver_despues').then(function (r) {
+          const act = !!(r && r.activo);
+          guardar.textContent = act ? '✓ Guardada' : '＋ Ver después';
+          guardar.classList.toggle('guardada', act);
+        }).catch(function () {});
+      });
+      card.appendChild(abrir);
+      card.appendChild(guardar);
+      frag.appendChild(card);
+    });
+    pista.appendChild(frag);
+    fila.hidden = false;
+  }).catch(function () { fila.hidden = true; });
+}
+
 function iniciar() {
   pintarTabs();
   pintarFiltros();
@@ -2324,10 +2511,10 @@ function iniciar() {
   animarFrase();
   abrirSeccion('tv');
   pintarContinuar();
-  window.addEventListener('annyplay:perfil', pintarContinuar);
+  window.addEventListener('annyplay:perfil', function () { pintarContinuar(); pintarRecomendadas(); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) reportarFinal('cierre');
-    else pintarContinuar();
+    else { pintarContinuar(); pintarRecomendadas(); }
   });
   window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
   configurarInstalacion();
@@ -2378,6 +2565,31 @@ function iniciar() {
     if (e.target === $('#detalle')) cerrarDetalle();
   });
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
+  const plLike = $('#plLike');
+  if (plLike) plLike.addEventListener('click', function () { alternarAccionPlayer('me_gusta'); });
+  const plDislike = $('#plDislike');
+  if (plDislike) plDislike.addEventListener('click', function () { alternarAccionPlayer('no_me_gusta'); });
+  const plCompartir = $('#plCompartir');
+  if (plCompartir) plCompartir.addEventListener('click', function () {
+    if (!estado.metaVideo) return;
+    if (!window.ApCuenta || !window.ApCuenta.recomendar) return;
+    const tipoRec = estado.metaVideo.tipo === 'serie' ? 'serie' : 'pelicula';
+    window.ApCuenta.recomendar({
+      url: estado.metaVideo.url,
+      titulo: estado.metaVideo.titulo,
+      caratula: estado.metaVideo.caratula,
+      tipo: tipoRec
+    }).then(function () {
+      mostrarAvisoPlayer('Recomendada para los demás ✓');
+      pintarRecomendadas();
+    }).catch(function () { mostrarAvisoPlayer('Inicia sesión para compartir'); });
+  });
+  const plAjustes = $('#plAjustes');
+  if (plAjustes) plAjustes.addEventListener('click', function () {
+    const p = $('#plCalidad');
+    if (!p) return;
+    if (p.hidden) { pintarCalidad(); p.hidden = false; } else p.hidden = true;
+  });
   $('#cineCerrar').addEventListener('click', cerrarCine);
   $('#cineCerrar').innerHTML = ICO.cerrar;
   $('#plPantalla').innerHTML = ICO.ampliar;
