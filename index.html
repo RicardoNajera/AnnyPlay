@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -36,6 +36,10 @@
   <section class="vista" id="vistaBuscar" hidden>
     <div class="buscador">
       <input id="q" type="search" placeholder="Buscar películas, series, TV…" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <div class="voz-capsula" id="vozCapsula" hidden>
+        <span class="voz-ondas"><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="voz-estado" id="vozEstado">Escuchando…</span>
+      </div>
       <button class="icon-btn mic" id="btnVoz" type="button" aria-label="Hablar">🎤</button>
       <button class="icon-btn" id="btnCerrarBuscar" type="button" aria-label="Cerrar">✕</button>
     </div>
@@ -82,24 +86,8 @@
   </div>
 </div>
 
-<div class="asistente" id="asistente" hidden>
-  <div class="as-top">
-    <span class="as-marca"><i></i>Asistente AnnyPlay</span>
-    <button class="as-cerrar" id="asCerrar" type="button" aria-label="Cerrar">✕</button>
-  </div>
-  <div class="as-centro">
-    <div class="as-orb"><span class="as-anillo"></span><span class="as-anillo"></span><span class="as-icono">🎬</span></div>
-    <div class="as-estado" id="asEstado">Toca o mantén el micrófono para hablar</div>
-    <div class="as-texto" id="asTexto"></div>
-  </div>
-  <div class="as-abajo">
-    <button class="as-mic" id="asMic" type="button" aria-label="Hablar"><span>🎤</span></button>
-    <div class="as-pista" id="asPista">Mantén presionado y suelta al terminar · o toca, habla y vuelve a tocar</div>
-  </div>
-</div>
-
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=18"></script>
+<script src="js/app.js?v=19"></script>
 </body>
 </html>

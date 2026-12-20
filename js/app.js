@@ -134,25 +134,36 @@ function soportaVoz() {
 }
 
 function asistenteVisible() {
-  return !$('#asistente').hidden;
+  return !$('#vozCapsula').hidden;
 }
 
 function pintarAsistente(clase, textoEstado, textoCuerpo) {
-  const caja = $('#asistente');
-  caja.classList.remove('grabando', 'procesando', 'listo', 'error');
-  if (clase) caja.classList.add(clase);
-  if (textoEstado != null) $('#asEstado').textContent = textoEstado;
-  if (textoCuerpo != null) $('#asTexto').textContent = textoCuerpo;
+  const cap = $('#vozCapsula');
+  const boton = $('#btnVoz');
+  const vista = $('#vistaBuscar');
+  cap.classList.remove('grabando', 'listo', 'error', 'procesando');
+  boton.classList.remove('voz-grabando', 'voz-procesando', 'voz-listo', 'voz-error');
+  vista.classList.toggle('voz-on', !!clase);
+  if (!clase) {
+    cap.hidden = true;
+    if (textoEstado != null) $('#estado').textContent = textoEstado;
+    return;
+  }
+  cap.hidden = false;
+  cap.classList.add(clase);
+  if (clase === 'grabando') boton.classList.add('voz-grabando');
+  if (clase === 'procesando') boton.classList.add('voz-procesando');
+  if (clase === 'listo') boton.classList.add('voz-listo');
+  if (clase === 'error') boton.classList.add('voz-error');
+  let texto = textoEstado || '';
+  if (clase === 'listo' && textoCuerpo) texto = textoCuerpo;
+  $('#vozEstado').textContent = texto;
 }
 
 function abrirAsistente() {
-  const caja = $('#asistente');
-  caja.hidden = false;
   estado.vozSello += 1;
   estado.asistente = { modo: '', inicio: 0, ultimoRuido: 0, y0: 0 };
-  pintarAsistente('', 'Toca o mantén el micrófono para hablar', '');
-  $('#asPista').textContent = 'Mantén presionado y suelta al terminar · o toca, habla y vuelve a tocar';
-  $('#asMic').classList.remove('activo');
+  pintarAsistente('', null, null);
 }
 
 function limpiarAudioVoz() {
@@ -176,8 +187,7 @@ function cerrarAsistente() {
   estado.vozSello += 1;
   cancelarGrabacionVoz();
   limpiarAudioVoz();
-  $('#asistente').hidden = true;
-  $('#asMic').classList.remove('activo');
+  pintarAsistente('', null, null);
 }
 
 function iniciarVigilanciaVoz(flujo) {
@@ -209,7 +219,7 @@ function iniciarGrabacionVoz() {
     return;
   }
   const sello = estado.vozSello;
-  pintarAsistente('', 'Pidiendo micrófono…', '');
+  pintarAsistente('grabando', 'Pidiendo micrófono…', '');
   navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
   }).then(function (flujo) {
@@ -243,19 +253,14 @@ function iniciarGrabacionVoz() {
       estado.media = null;
       estado.enviarAlParar = false;
       limpiarAudioVoz();
-      $('#asMic').classList.remove('activo');
+      $('#btnVoz').classList.remove('voz-grabando');
       if (enviar && blob.size) enviarVoz(blob);
       else if (enviar) pintarAsistente('error', 'No se grabó audio, intenta de nuevo', '');
-      else if (asistenteVisible()) {
-        pintarAsistente('', 'Toca o mantén el micrófono para hablar', '');
-        $('#asPista').textContent = 'Mantén presionado y suelta al terminar · o toca, habla y vuelve a tocar';
-      }
+      else if (asistenteVisible()) pintarAsistente('', null, null);
     });
     rec.start();
     estado.media = rec;
-    $('#asMic').classList.add('activo');
     pintarAsistente('grabando', 'Escuchando…', '');
-    $('#asPista').textContent = 'Suelta al terminar';
     iniciarVigilanciaVoz(flujo);
     estado.limiteVoz = setTimeout(function () {
       if (estado.media && estado.media.state === 'recording') detenerYEnviar();
@@ -278,7 +283,7 @@ function aplicarTextoVoz(texto) {
     pintarAsistente('listo', 'Listo', texto);
     setTimeout(function () {
       if (!asistenteVisible()) return;
-      $('#asistente').hidden = true;
+      pintarAsistente('', null, null);
       $('#q').value = texto;
       ejecutarBusqueda(true);
     }, 650);
@@ -346,13 +351,14 @@ function vozNativa() {
 }
 
 function prepararAsistente() {
-  const mic = $('#asMic');
+  const mic = $('#btnVoz');
   mic.addEventListener('pointerdown', function (e) {
     e.preventDefault();
     if (estado.media && estado.media.state === 'recording') {
       detenerYEnviar();
       return;
     }
+    abrirAsistente();
     estado.asistente.y0 = e.clientY || 0;
     try { mic.setPointerCapture(e.pointerId); } catch (err) {}
     iniciarGrabacionVoz();
@@ -366,18 +372,16 @@ function prepararAsistente() {
       return;
     }
     estado.asistente.modo = 'tocar';
-    $('#asPista').textContent = 'Toca el micrófono para enviar';
-    pintarAsistente('grabando', 'Escuchando…', '');
+    pintarAsistente('grabando', 'Escuchando… toca ⏹ para enviar', '');
   });
   mic.addEventListener('pointermove', function (e) {
     if (!estado.asistente) return;
     if (!estado.media || estado.media.state !== 'recording' || estado.asistente.modo === 'tocar') return;
-    if ((estado.asistente.y0 || 0) - (e.clientY || 0) > 90) {
+    if ((estado.asistente.y0 || 0) - (e.clientY || 0) > 70) {
       estado.vozSello += 1;
       cancelarGrabacionVoz();
       limpiarAudioVoz();
-      pintarAsistente('', 'Cancelado', '');
-      setTimeout(cerrarAsistente, 350);
+      pintarAsistente('', null, null);
     }
   });
   mic.addEventListener('pointercancel', function () {
@@ -385,7 +389,6 @@ function prepararAsistente() {
       cancelarGrabacionVoz();
     }
   });
-  $('#asCerrar').addEventListener('click', cerrarAsistente);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && asistenteVisible()) cerrarAsistente();
   });
@@ -973,7 +976,6 @@ function iniciar() {
     }, true);
   }
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
-  $('#btnVoz').addEventListener('click', abrirAsistente);
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
     if (e.key !== 'Enter') return;
