@@ -393,7 +393,7 @@ function iniciarCarrusel(caja) {
   let arrastrando = false;
   let x0 = 0;
   let off0 = 0;
-  let ultimoUsuario = performance.now();
+  let ultimoUsuario = 0;
   let ultimoAuto = 0;
   let ultimo = performance.now();
   const mitad = function () {
@@ -405,12 +405,7 @@ function iniciarCarrusel(caja) {
   caja.style.scrollBehavior = 'auto';
   caja.addEventListener('touchstart', tocar, { passive: true });
   caja.addEventListener('touchmove', tocar, { passive: true });
-  caja.addEventListener('scroll', function () {
-    if (performance.now() - ultimoAuto > 100) tocar();
-    const s = mitad();
-    if (s > 0 && caja.scrollLeft >= s + 2) caja.scrollLeft -= s;
-    else if (caja.scrollLeft < 0) caja.scrollLeft += s;
-  }, { passive: true });
+  caja.addEventListener('touchend', tocar, { passive: true });
   caja.onpointerdown = function (ev) {
     tocar();
     if (ev.pointerType && ev.pointerType !== 'mouse') return;
@@ -418,19 +413,26 @@ function iniciarCarrusel(caja) {
     movido = false;
     x0 = ev.clientX;
     off0 = caja.scrollLeft;
-    try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
+    caja.dataset.pid = String(ev.pointerId || '');
   };
   caja.onpointermove = function (ev) {
     if (!arrastrando) return;
     const dx = ev.clientX - x0;
-    if (Math.abs(dx) > 5) movido = true;
-    if (ev.cancelable) ev.preventDefault();
-    caja.scrollLeft = off0 - dx;
+    if (Math.abs(dx) > 5) {
+      if (!movido) {
+        movido = true;
+        try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
+        caja.classList.add('arrastrando');
+      }
+      if (ev.cancelable) ev.preventDefault();
+      caja.scrollLeft = off0 - dx;
+    }
     tocar();
   };
   caja.onpointerup = function (ev) {
-    if (!arrastrando) return;
+    if (!arrastrando && !movido) return;
     arrastrando = false;
+    caja.classList.remove('arrastrando');
     try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
     tocar();
   };
@@ -450,7 +452,10 @@ function iniciarCarrusel(caja) {
     if (arrastrando || ahora - ultimoUsuario < 1500) return;
     const s = mitad();
     let actual = caja.scrollLeft + (AUTO_PX * dt) / 1000;
-    if (s > 0 && actual >= s) actual -= s;
+    if (s > 0) {
+      while (actual >= s) actual -= s;
+      while (actual < 0) actual += s;
+    }
     ultimoAuto = ahora;
     caja.scrollLeft = actual;
   };
