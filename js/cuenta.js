@@ -192,6 +192,7 @@
       msg.textContent = '';
       cerrarOverlay();
       activarLatido();
+      avisarPerfil();
       maybeMostrarIntro();
     }).catch(function (err) { msg.textContent = (err && err.message) || 'No se pudo entrar'; });
   }
@@ -213,6 +214,7 @@
       guardar();
       cerrarOverlay();
       activarLatido();
+      avisarPerfil();
       maybeMostrarIntro();
     }).catch(function (err) {
       $('#cuentaMsg').textContent = (err && err.message) || 'No se pudo seleccionar';
@@ -277,6 +279,15 @@
     if (abrirBuscador && typeof window.abrirBuscar === 'function') window.abrirBuscar();
   }
 
+  function avisarPerfil() {
+    try { window.dispatchEvent(new CustomEvent('annyplay:perfil')); } catch (e) {}
+  }
+
+  function obtenerContinuar() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null });
+    return api('/listas', 'GET', null, { token: sesion.token });
+  }
+
   function toggleLista(item, lista) {
     if (!sesion || !sesion.token) return Promise.reject();
     return api('/lista', 'POST', {
@@ -313,6 +324,7 @@
     sesion = null;
     guardar();
     if (latido) { clearInterval(latido); latido = null; }
+    avisarPerfil();
     try { if (typeof window.cerrarPlayer === 'function') window.cerrarPlayer(); } catch (e) {}
     try {
       const v = document.querySelector('#video');
@@ -384,6 +396,7 @@
     toggleLista: toggleLista,
     listasDe: listasDe,
     eliminarHistorial: eliminarHistorial,
+    continuar: obtenerContinuar,
     revisar: function () { return latidoUnaVez(); }
   };
   function cerrarSesion() {
@@ -394,6 +407,7 @@
     if (tok) api('/cuenta/salir', 'POST', { token: tok }).catch(function () {});
     const sh = $('#perfilSheet'); if (sh) sh.hidden = true;
     mostrarOverlay('entrar');
+    avisarPerfil();
   }
 
   function guardarNombrePerfil() {
@@ -405,6 +419,7 @@
       sesion.perfil.nombre = d.perfil.nombre;
       guardar();
       msg.textContent = 'Guardado';
+      avisarPerfil();
       abrirPerfil();
     }).catch(function (err) { msg.textContent = (err && err.message) || 'Error'; });
   }

@@ -226,6 +226,7 @@ function verCategoriasSeccion(seccion) {
   if (sent) sent.hidden = true;
   estado.paqItems = [];
   if (estado.vistaBuscar) return;
+  pintarContinuar();
   seccionesPaquete().then(function (d) {
     if (estado.seccionActual !== seccion || estado.vistaBuscar) return;
     const sec = (d.secciones || []).find(function (s) { return s.seccion === seccion; });
@@ -471,6 +472,7 @@ function iniciarCarrusel(caja) {
 
 function verCategoriaSeccion(seccion, cat) {
   cortarPaquete();
+  const cf = $('#contFila'); if (cf) cf.hidden = true;
   const hero = $('#seccionHero'); if (hero) hero.hidden = true;
   const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
@@ -2091,6 +2093,7 @@ function cerrarPlayer() {
   } else if (document.webkitFullscreenElement === cont && document.webkitExitFullscreen) {
     try { document.webkitExitFullscreen(); } catch (e) {}
   }
+  pintarContinuar();
 }
 
 function prepararPlayer() {
@@ -2217,6 +2220,52 @@ function configurarInstalacion() {
   }
 }
 
+function pintarContinuar() {
+  const fila = $('#contFila');
+  const pista = $('#contPista');
+  if (!fila || !pista) return;
+  if (!window.ApCuenta || !window.ApCuenta.continuar) { fila.hidden = true; return; }
+  window.ApCuenta.continuar().then(function (d) {
+    const items = (d && d.continuar) || [];
+    const perfil = d && d.perfil;
+    const etiqueta = $('#contPerfil');
+    if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
+    if (!items.length) { fila.hidden = true; pista.innerHTML = ''; return; }
+    pista.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    items.slice(0, 15).forEach(function (it) {
+      const dur = Number(it.duracion || 0);
+      const pos = Number(it.posicion || 0);
+      const pct = dur > 0 ? Math.max(3, Math.min(100, Math.round((pos / dur) * 100))) : 0;
+      const rest = Number(it.restante || 0);
+      const restTxt = rest >= 1 ? ('Quedan ' + Math.round(rest) + ' min') : 'Casi al final';
+      const tipo = it.tipo === 'serie' ? 'Serie' : (it.tipo === 'tv' ? 'TV' : 'Película');
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cont-card';
+      b.innerHTML =
+        '<span class="cont-art">' +
+          '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+          '<span class="cont-velo"></span>' +
+          '<span class="cont-play">' + ICO.play + '</span>' +
+          '<span class="cont-tipo">' + escapar(tipo) + '</span>' +
+          '<span class="cont-pos">' + escapar(fmtTiempo(pos)) + '</span>' +
+        '</span>' +
+        '<span class="cont-info">' +
+          '<b class="cont-titulo">' + escapar(it.titulo || 'Sin título') + '</b>' +
+          '<span class="cont-meta">' + escapar(restTxt) + '</span>' +
+          '<span class="cont-barra"><i style="width:' + pct + '%"></i></span>' +
+        '</span>';
+      const img = b.querySelector('img');
+      if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
+      b.addEventListener('click', function () { reproducir(it.url, it.titulo, pos); });
+      frag.appendChild(b);
+    });
+    pista.appendChild(frag);
+    fila.hidden = false;
+  }).catch(function () { fila.hidden = true; });
+}
+
 function iniciar() {
   pintarTabs();
   pintarFiltros();
@@ -2224,6 +2273,9 @@ function iniciar() {
   pintarEscenaVoz();
   animarFrase();
   abrirSeccion('tv');
+  pintarContinuar();
+  window.addEventListener('annyplay:perfil', pintarContinuar);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pintarContinuar(); });
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();
