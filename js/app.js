@@ -58,7 +58,8 @@ const estado = {
   asistente: null,
   contextoVoz: null,
   vigilanciaVoz: null,
-  vozSello: 0
+  vozSello: 0,
+  generoVoz: ''
 };
 
 function escapar(t) {
@@ -162,7 +163,8 @@ function pintarAsistente(clase, textoEstado, textoCuerpo) {
 
 function abrirAsistente() {
   estado.vozSello += 1;
-  estado.asistente = { modo: '', inicio: 0, ultimoRuido: 0, y0: 0 };
+  estado.asistente = { modo: '', inicio: 0, ultimoRuido: 0, y0: 0, f0s: [], hablo: false, ruido: 0 };
+  estado.generoVoz = '';
   pintarAsistente('', null, null);
 }
 
@@ -197,20 +199,65 @@ function iniciarVigilanciaVoz(flujo) {
     const contexto = new Ctx();
     const fuente = contexto.createMediaStreamSource(flujo);
     const analizador = contexto.createAnalyser();
-    analizador.fftSize = 512;
+    analizador.fftSize = 2048;
     fuente.connect(analizador);
     estado.contextoVoz = contexto;
-    const datos = new Uint8Array(analizador.frequencyBinCount);
+    const sr = contexto.sampleRate || 48000;
+    const datosF = new Uint8Array(analizador.frequencyBinCount);
+    const datosT = new Float32Array(analizador.fftSize);
+    const minLag = Math.floor(sr / 340);
+    const maxLag = Math.floor(sr / 70);
     estado.vigilanciaVoz = setInterval(function () {
       if (!estado.media || estado.media.state !== 'recording' || !estado.asistente) return;
-      analizador.getByteFrequencyData(datos);
+      const a = estado.asistente;
+      analizador.getByteFrequencyData(datosF);
       let suma = 0;
-      for (let i = 0; i < datos.length; i++) suma += datos[i];
-      if (suma / datos.length > 12) estado.asistente.ultimoRuido = Date.now();
+      for (let i = 0; i < datosF.length; i++) suma += datosF[i];
+      const nivel = suma / datosF.length;
+      analizador.getFloatTimeDomainData(datosT);
+      let cuadrados = 0;
+      for (let j = 0; j < datosT.length; j++) cuadrados += datosT[j] * datosT[j];
+      const rms = Math.sqrt(cuadrados / datosT.length);
+      const fuerte = nivel > 10 || rms > 0.012;
+      if (fuerte) {
+        a.ultimoRuido = Date.now();
+        a.ruido += 1;
+        if (a.ruido >= 3) a.hablo = true;
+        let mejor = 0;
+        let mejorPunt = 0;
+        for (let lag = minLag; lag <= maxLag; lag++) {
+          let acumulado = 0;
+          for (let j = 0; j < datosT.length - lag; j += 2) acumulado += datosT[j] * datosT[j + lag];
+          if (acumulado > mejorPunt) { mejorPunt = acumulado; mejor = lag; }
+        }
+        if (mejor > 0 && mejorPunt > 0 && a.f0s.length < 120) a.f0s.push(sr / mejor);
+      }
       const ahora = Date.now();
-      if (ahora - estado.asistente.inicio > 3200 && ahora - estado.asistente.ultimoRuido > 2600) detenerYEnviar();
+      if (ahora - a.inicio > 3200 && ahora - a.ultimoRuido > 2600) {
+        if (a.hablo) detenerYEnviar();
+        else cancelarSinVoz();
+      }
     }, 120);
   } catch (e) {}
+}
+
+function cancelarSinVoz() {
+  estado.vozSello += 1;
+  cancelarGrabacionVoz();
+  limpiarAudioVoz();
+  pintarAsistente('error', 'No detecté voz', '');
+  setTimeout(function () {
+    if (asistenteVisible()) pintarAsistente('', null, null);
+  }, 1400);
+}
+
+function clasificarVoz() {
+  const a = estado.asistente;
+  if (!a || !a.f0s || a.f0s.length < 5) return '';
+  const orden = a.f0s.slice().sort(function (x, y) { return x - y; });
+  const mediana = orden[Math.floor(orden.length / 2)];
+  if (mediana < 165) return 'hombre';
+  return 'mujer';
 }
 
 function iniciarGrabacionVoz() {
@@ -246,6 +293,7 @@ function iniciarGrabacionVoz() {
       if (e.data && e.data.size) estado.trozos.push(e.data);
     });
     rec.addEventListener('stop', function () {
+      const hablado = estado.asistente && estado.asistente.hablo;
       const tipo = rec.mimeType || 'audio/webm';
       const blob = new Blob(estado.trozos, { type: tipo });
       const enviar = estado.enviarAlParar;
@@ -254,7 +302,11 @@ function iniciarGrabacionVoz() {
       estado.enviarAlParar = false;
       limpiarAudioVoz();
       $('#btnVoz').classList.remove('voz-grabando');
-      if (enviar && blob.size) enviarVoz(blob);
+      if (enviar && !hablado) {
+        pintarAsistente('error', 'No detecté voz', '');
+        setTimeout(function () { if (asistenteVisible()) pintarAsistente('', null, null); }, 1400);
+      }
+      else if (enviar && blob.size) enviarVoz(blob);
       else if (enviar) pintarAsistente('error', 'No se grabó audio, intenta de nuevo', '');
       else if (asistenteVisible()) pintarAsistente('', null, null);
     });
@@ -272,6 +324,7 @@ function iniciarGrabacionVoz() {
 
 function detenerYEnviar() {
   estado.enviarAlParar = true;
+  estado.generoVoz = clasificarVoz();
   if (estado.media && estado.media.state === 'recording') {
     try { estado.media.stop(); } catch (e) {}
   }
@@ -279,8 +332,10 @@ function detenerYEnviar() {
 }
 
 function aplicarTextoVoz(texto) {
+  let etiqueta = texto;
+  if (estado.generoVoz) etiqueta = (estado.generoVoz === 'mujer' ? 'Voz de mujer · ' : 'Voz de hombre · ') + texto;
   if (asistenteVisible()) {
-    pintarAsistente('listo', 'Listo', texto);
+    pintarAsistente('listo', 'Listo', etiqueta);
     setTimeout(function () {
       if (!asistenteVisible()) return;
       pintarAsistente('', null, null);
