@@ -364,10 +364,10 @@ function tmdbBuscar(titulo, anio) {
     if (!elegido) return null;
     const tipo = elegido.media_type === 'movie' ? 'movie' : 'tv';
     const ruta = '/' + tipo + '/' + elegido.id;
-    return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images' }).then(function (d) {
+    return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos' }).then(function (d) {
       if (!d) return null;
       if (!d.overview) {
-        return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images', language: 'en-US' }).then(function (d2) { return d2 || d; });
+        return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos', language: 'en-US' }).then(function (d2) { return d2 || d; });
       }
       return d;
     });
@@ -379,8 +379,28 @@ function tmdbBuscar(titulo, anio) {
       generos: (d.genres || []).map(function (g) { return g.name; }).join(' · '),
       reparto: [],
       plataformas: [],
-      imagenes: []
+      imagenes: [],
+      trailer: '',
+      trailerNombre: ''
     };
+    const videos = (d.videos && d.videos.results) ? d.videos.results : [];
+    const candidatos = videos.filter(function (v) {
+      return v && v.site === 'YouTube' && v.key;
+    }).map(function (v) {
+      let puntos = 0;
+      if (v.type === 'Trailer') puntos += 40;
+      else if (v.type === 'Teaser') puntos += 20;
+      else if (v.type === 'Clip') puntos += 5;
+      if (v.official) puntos += 20;
+      const idioma = String(v.iso_639_1 || '').toLowerCase();
+      if (idioma === 'es') puntos += 30;
+      else if (idioma === 'en') puntos += 10;
+      return { v: v, puntos: puntos };
+    }).sort(function (a, b) { return b.puntos - a.puntos; });
+    if (candidatos.length && candidatos[0].puntos >= 40) {
+      info.trailer = candidatos[0].v.key;
+      info.trailerNombre = candidatos[0].v.name || 'Tráiler';
+    }
     ((d.credits && d.credits.cast) || []).slice(0, 12).forEach(function (a) {
       info.reparto.push({
         nombre: a.name || '',
@@ -429,6 +449,14 @@ function pintarTmdb(info) {
   if (linea.length) html += '<div class="tmdb-linea">' + linea.join(' · ') + '</div>';
   if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
 
+  if (info.trailer) {
+    html += '<button class="trailer" id="btnTrailer" type="button">' +
+      '<img src="https://i.ytimg.com/vi/' + escapar(info.trailer) + '/hqdefault.jpg" alt="">' +
+      '<span class="trailer-play">▶</span>' +
+      '<span class="trailer-txt">Ver tráiler</span>' +
+      '</button>';
+  }
+
   if (info.plataformas.length) {
     html += '<div><p class="tmdb-titulo">Plataformas</p><div class="plats">' +
       info.plataformas.map(function (p) {
@@ -457,6 +485,18 @@ function pintarTmdb(info) {
   }
 
   caja.innerHTML = html;
+
+  const botonTrailer = caja.querySelector('#btnTrailer');
+  if (botonTrailer && info.trailer) {
+    botonTrailer.addEventListener('click', function () {
+      const marco = document.createElement('div');
+      marco.className = 'trailer-marco';
+      marco.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(info.trailer) +
+        '?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="' + escapar(info.trailerNombre || 'Tráiler') +
+        '" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe>';
+      botonTrailer.replaceWith(marco);
+    });
+  }
 }
 
 function normalizarFicha(d) {
@@ -550,6 +590,7 @@ function abrirFicha(res) {
 
 function cerrarDetalle() {
   $('#detalle').hidden = true;
+  $('#detTmdb').innerHTML = '';
 }
 
 function urlReproducible(url) {
