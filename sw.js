@@ -1,4 +1,4 @@
-const CACHE = 'annyplay-v22';
+const CACHE = 'annyplay-v23';
 const ARCHIVOS = ['./', './index.html', './css/app.css', './js/app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -14,18 +14,15 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).catch(function () { return caches.match('./index.html'); }));
-    return;
-  }
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  e.respondWith(caches.match(req).then(function (hit) {
-    const red = fetch(req).then(function (res) {
-      const copia = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(req, copia); });
-      return res;
-    }).catch(function () { return hit; });
-    return hit || red;
+  e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
+    const copia = res.clone();
+    caches.open(CACHE).then(function (c) { c.put(req, copia); }).catch(function () {});
+    return res;
+  }).catch(function () {
+    return caches.match(req).then(function (hit) {
+      return hit || caches.match('./index.html');
+    });
   }));
 });

@@ -886,12 +886,20 @@ function pintarHeroTrailer(info) {
       sitio: info.trailerSitio || 'youtube'
     };
     estado.heroSilencio = false;
-    arte.innerHTML = '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo') + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
-      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar">⛶</span>' +
+    arte.innerHTML = '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo', false) + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
+      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar" id="heroAmpliar" role="button" aria-label="Pantalla completa">⛶</span>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Silenciar">🔊</button>';
     arte.classList.remove('sin-arte');
     const botonSonido = arte.querySelector('#heroSonido');
     if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
+    const botonAmpliar = arte.querySelector('#heroAmpliar');
+    if (botonAmpliar) {
+      botonAmpliar.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        ev.preventDefault();
+        abrirCine(info.trailer, info.trailerNombre || 'Tráiler', info.trailerSitio || 'youtube');
+      });
+    }
     if (estado.timerHeroSonido) clearTimeout(estado.timerHeroSonido);
     estado.timerHeroSonido = setTimeout(function () {
       if (estado.trailerActual) aplicarSonidoHero();
@@ -935,17 +943,33 @@ function alternarSonidoHero(e) {
   estado.heroSilencio = !estado.heroSilencio;
   const boton = $('#heroSonido');
   if (boton) boton.textContent = estado.heroSilencio ? '🔇' : '🔊';
-  aplicarSonidoHero();
+  const t = estado.trailerActual;
+  const arte = $('#detHeroArte');
+  if (!t || !arte) return;
+  const viejo = arte.querySelector('iframe');
+  if (viejo) viejo.remove();
+  const marco = document.createElement('iframe');
+  marco.setAttribute('allow', 'autoplay; encrypted-media');
+  marco.tabIndex = -1;
+  marco.src = urlTrailer(t.clave, t.sitio, 'fondo', estado.heroSilencio);
+  arte.insertBefore(marco, arte.firstChild);
+  if (estado.timerHeroSonido) clearTimeout(estado.timerHeroSonido);
+  estado.timerHeroSonido = setTimeout(function () {
+    if (estado.trailerActual) aplicarSonidoHero();
+  }, 900);
 }
 
-function urlTrailer(clave, sitio, modo) {
+function urlTrailer(clave, sitio, modo, mudo) {
   if (sitio === 'vimeo') {
-    if (modo === 'fondo') return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1&muted=1&loop=1&background=1';
+    if (modo === 'fondo') {
+      return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) +
+        '?autoplay=1&loop=1' + (mudo ? '&muted=1' : '&muted=0') + '&background=' + (mudo ? '0' : '1');
+    }
     return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1';
   }
   if (modo === 'fondo') {
     return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
-      '?autoplay=1&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
+      '?autoplay=1' + (mudo ? '&mute=1' : '') + '&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
       '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1';
   }
   return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
@@ -1312,7 +1336,16 @@ function configurarInstalacion() {
   });
 
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      reg.update().catch(function () {});
+      setInterval(function () { reg.update().catch(function () {}); }, 60000);
+    }).catch(function () {});
+    let recargando = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (recargando) return;
+      recargando = true;
+      location.reload();
+    });
   }
 }
 
