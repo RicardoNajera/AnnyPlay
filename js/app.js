@@ -115,7 +115,7 @@ function abrirBuscar() {
   $('#vistaSeccion').hidden = true;
   $('#vistaBuscar').hidden = false;
   document.querySelectorAll('.tab').forEach(function (b) { b.classList.remove('activo'); });
-  $('#q').focus();
+  if (window.matchMedia && window.matchMedia('(pointer: fine)').matches) $('#q').focus();
 }
 
 function cerrarBuscar() {
@@ -226,6 +226,18 @@ function animarFrase() {
   setTimeout(animarFrase, 55);
 }
 
+function pintarEscenaVoz() {
+  const cont = $('#escenaOndas');
+  if (!cont || cont.children.length) return;
+  let html = '';
+  for (let i = 0; i < 28; i++) {
+    const dur = (0.6 + Math.random() * 0.8).toFixed(2);
+    const delay = (Math.random() * 0.9).toFixed(2);
+    html += '<i style="animation-duration:' + dur + 's;animation-delay:-' + delay + 's"></i>';
+  }
+  cont.innerHTML = html;
+}
+
 function pintarSugerencias() {
   const cont = $('#sugerencias');
   cont.innerHTML = SUGERENCIAS_BUSQUEDA.map(function (s, i) {
@@ -268,6 +280,18 @@ function pintarAsistente(clase, textoEstado, textoCuerpo) {
   let texto = textoEstado || '';
   if (clase === 'listo' && textoCuerpo) texto = textoCuerpo;
   $('#vozEstado').textContent = texto;
+  const esc = $('#vozEscena');
+  if (esc) {
+    esc.classList.remove('grabando', 'procesando', 'listo', 'error');
+    if (clase) esc.classList.add(clase);
+    $('#escenaEstado').textContent = texto;
+    let pista = '';
+    if (clase === 'grabando') pista = 'Suelta o toca el micrófono para enviar';
+    else if (clase === 'procesando') pista = 'Un momento…';
+    else if (clase === 'listo') pista = 'Listo, buscando…';
+    else if (clase === 'error') pista = 'Toca el micrófono para intentar de nuevo';
+    $('#escenaPista').textContent = pista;
+  }
 }
 
 function abrirAsistente() {
@@ -518,6 +542,8 @@ function prepararAsistente() {
   const mic = $('#btnVoz');
   mic.addEventListener('pointerdown', function (e) {
     e.preventDefault();
+    if (e.target && e.target.closest && e.target.closest('#asCerrar')) return;
+    if (document.activeElement && document.activeElement.blur) { try { document.activeElement.blur(); } catch (err) {} }
     if (estado.media && estado.media.state === 'recording') {
       detenerYEnviar();
       return;
@@ -553,6 +579,11 @@ function prepararAsistente() {
       cancelarGrabacionVoz();
     }
   });
+  var micMouse = $('#btnVoz');
+  if (micMouse) {
+    micMouse.addEventListener('mousedown', function (e) { e.preventDefault(); });
+    micMouse.addEventListener('touchstart', function (e) { if (document.activeElement && document.activeElement.blur) { try { document.activeElement.blur(); } catch (err) {} } }, { passive: true });
+  }
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('#cine').hidden) { cerrarCine(); return; }
@@ -1353,6 +1384,7 @@ function iniciar() {
   pintarTabs();
   pintarFiltros();
   pintarSugerencias();
+  pintarEscenaVoz();
   animarFrase();
   abrirSeccion('tv');
   configurarInstalacion();

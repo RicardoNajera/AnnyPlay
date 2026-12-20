@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=17">
+<link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -46,6 +46,11 @@
     <div class="sugerencias" id="sugerencias"></div>
     <div class="filtros" id="filtros"></div>
     <div class="estado" id="estado">Dime qué quieres ver — entiendo lenguaje natural</div>
+    <div class="voz-escena" id="vozEscena">
+      <div class="escena-ondas" id="escenaOndas"></div>
+      <div class="escena-estado" id="escenaEstado">Escuchando…</div>
+      <div class="escena-pista" id="escenaPista">Habla como quieras</div>
+    </div>
     <div class="grid" id="resultados"></div>
   </section>
 </main>
@@ -106,6 +111,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>
