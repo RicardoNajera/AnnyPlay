@@ -395,13 +395,14 @@ function iniciarCarrusel(caja) {
   let off0 = 0;
   let ultimoUsuario = 0;
   let ultimoAuto = 0;
+  let posicion = null;
   let ultimo = performance.now();
   const mitad = function () {
     const total = pista.scrollWidth;
     const vis = caja.clientWidth || 0;
     return Math.max(0, Math.min(total / 2, total - vis));
   };
-  const tocar = function () { ultimoUsuario = performance.now(); };
+  const tocar = function () { ultimoUsuario = performance.now(); posicion = null; };
   caja.style.scrollBehavior = 'auto';
   caja.addEventListener('touchstart', tocar, { passive: true });
   caja.addEventListener('touchmove', tocar, { passive: true });
@@ -451,13 +452,15 @@ function iniciarCarrusel(caja) {
     if (document.hidden || !caja.isConnected || caja.hidden) return;
     if (arrastrando || ahora - ultimoUsuario < 1500) return;
     const s = mitad();
-    let actual = caja.scrollLeft + (AUTO_PX * dt) / 1000;
+    if (posicion === null) posicion = caja.scrollLeft;
+    posicion += (AUTO_PX * dt) / 1000;
     if (s > 0) {
-      while (actual >= s) actual -= s;
-      while (actual < 0) actual += s;
+      while (posicion >= s) posicion -= s;
+      while (posicion < 0) posicion += s;
     }
     ultimoAuto = ahora;
-    caja.scrollLeft = actual;
+    const entero = Math.floor(posicion);
+    if (entero !== caja.scrollLeft) caja.scrollLeft = entero;
   };
   ultimo = performance.now();
   estado.carruselRaf = requestAnimationFrame(paso);
