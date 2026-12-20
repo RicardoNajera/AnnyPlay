@@ -43,7 +43,8 @@ const ICO = {
   sonido: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>',
   mudo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>',
   cerrar: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  ampliar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+  ampliar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+  compartir: '<svg viewBox="0 0 1024 1024" width="19" height="19"><path fill="currentColor" d="M696.106667 136.746667a36.266667 36.266667 0 1 0-26.88 67.370666c43.178667 17.237333 84.949333 48.042667 116.864 75.904l0.896 0.768c-79.573333 15.914667-147.242667 43.008-201.002667 81.877334-70.314667 50.858667-115.029333 120.704-130.986667 206.72a36.266667 36.266667 0 1 0 71.296 13.226666c12.544-67.498667 46.805333-121.130667 102.186667-161.194666 56.192-40.618667 135.765333-68.394667 239.530667-79.616a36.266667 36.266667 0 0 0 23.466666-59.904l-0.128-0.128-0.256-0.298667-0.853333-0.981333a560.853333 560.853333 0 0 0-14.762667-15.744 718.378667 718.378667 0 0 0-41.685333-39.381334c-34.474667-30.08-83.456-66.986667-137.685333-88.618666z"/><path fill="currentColor" d="M206.933333 341.333333A134.4 134.4 0 0 1 341.333333 206.933333h85.333334a36.266667 36.266667 0 0 0 0-72.533333H341.333333A206.933333 206.933333 0 0 0 134.4 341.333333v341.333334A206.933333 206.933333 0 0 0 341.333333 889.6h341.333334A206.933333 206.933333 0 0 0 889.6 682.666667v-149.333334a36.266667 36.266667 0 0 0-72.533333 0V682.666667A134.4 134.4 0 0 1 682.666667 817.066667H341.333333A134.4 134.4 0 0 1 206.933333 682.666667V341.333333z"/></svg>'
 };
 
 const estado = {
@@ -586,7 +587,8 @@ const ICO_ACC = {
   me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20z"/></svg>',
   no_me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 4h10l2 9h-4l-1 7-6-7H7z"/></svg>',
   ver_despues: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
-  eliminar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>'
+  eliminar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
+  compartir: ICO.compartir
 };
 
 function pintarAccionesFicha(item) {
@@ -635,6 +637,22 @@ function pintarAccionesFicha(item) {
     }).catch(function () {});
   });
   caja.appendChild(bDel);
+  const bShare = document.createElement('button');
+  bShare.type = 'button';
+  bShare.className = 'det-acc compartir';
+  bShare.title = 'Compartir';
+  bShare.innerHTML = ICO_ACC.compartir;
+  bShare.addEventListener('click', function () {
+    if (!window.ApCuenta || !window.ApCuenta.recomendar) return;
+    if (!window.ApCuenta.sesion || !window.ApCuenta.sesion()) { mostrarAvisoDetalle('Inicia sesión para compartir'); return; }
+    const tipo = item.tipo === 'tv' ? 'tv' : (item.tipo === 'serie' ? 'serie' : 'pelicula');
+    window.ApCuenta.recomendar({ url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: tipo }).then(function () {
+      bShare.classList.add('on');
+      mostrarAvisoDetalle('Compartido con los demás ✓');
+      if (typeof pintarRecomendadas === 'function') pintarRecomendadas();
+    }).catch(function () { mostrarAvisoDetalle('Inicia sesión para compartir'); });
+  });
+  caja.appendChild(bShare);
   if (window.ApCuenta && window.ApCuenta.listasDe) {
     window.ApCuenta.listasDe(item.url).then(function (e) {
       Object.keys(botones).forEach(function (k) {
@@ -2177,6 +2195,15 @@ function cerrarPlayer() {
 
 let avisoPlayerTimer = null;
 
+function mostrarAvisoDetalle(texto) {
+  const av = $('#detAviso');
+  if (!av) return;
+  av.textContent = texto;
+  av.hidden = false;
+  if (avisoPlayerTimer) clearTimeout(avisoPlayerTimer);
+  avisoPlayerTimer = setTimeout(function () { av.hidden = true; }, 1900);
+}
+
 function mostrarAvisoPlayer(texto) {
   const av = $('#plAviso');
   if (!av) return;
@@ -2597,6 +2624,8 @@ function iniciar() {
   });
   $('#cineCerrar').addEventListener('click', cerrarCine);
   $('#cineCerrar').innerHTML = ICO.cerrar;
+  const plCompartirIcono = $('#plCompartir');
+  if (plCompartirIcono) plCompartirIcono.innerHTML = ICO.compartir;
   $('#plPantalla').innerHTML = ICO.ampliar;
   $('#cerrarPlayer').innerHTML = ICO.cerrar;
   $('#cerrarDetalle').innerHTML = ICO.cerrar;
