@@ -64,28 +64,41 @@ main{min-height:calc(100vh - 62px)}
 .cat-tile-nombre{font-size:.78rem;font-weight:800;line-height:1.25;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #seccionItems{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:14px}
 @media (orientation: landscape){
-  #vistaSeccion{padding-top:10px}
-  .hero-cat{margin-bottom:1.2vh}
-  .hero-cat-btn{aspect-ratio:auto;height:52vh}
-  .hero-cat-logo{width:8vh;height:8vh;border-radius:1.8vh;padding:1vh}
-  .hero-cat-nombre{font-size:2.3vh;line-height:1.25}
-  .hero-cat-pista{font-size:1.25vh;letter-spacing:.28vh}
-  .hero-cat-info{gap:1.4vh;padding:2vh}
-  .hero-cat-puntos{right:1.4vh;bottom:1.2vh;gap:.6vh}
-  .hero-cat-puntos i{width:.7vh;height:.7vh}
-  .hero-cat-puntos i.on{width:2.2vh}
-  .carrusel{margin:0 -22px 1.2vh;padding-bottom:1vh}
-  .carrusel-pista{gap:1.4vh}
-  .carrusel-item{width:16.5vh;border-radius:1.6vh}
-  .carrusel-nombre{left:.9vh;right:.9vh;bottom:.8vh;font-size:1.05vh}
-  .cat-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:1.4vh}
-  .cat-tile{padding:1.1vh 1.4vh;gap:1.2vh;border-radius:1.6vh;min-height:8vh}
-  .cat-tile img{width:5.4vh;height:5.4vh;border-radius:1.2vh;padding:.6vh}
-  .cat-tile-nombre{font-size:1.5vh}
-  #seccionItems{grid-template-columns:repeat(auto-fill,minmax(18vh,1fr));gap:1.6vh}
-  #seccionItems .card-poster{border-radius:1.6vh}
-  #seccionItems .card-nombre{font-size:1.35vh;margin-top:.8vh}
-  .cat-cabecera{margin-bottom:1.2vh}
+  #vistaSeccion{padding:10px 16px 26px}
+  .hero-cat{margin-bottom:8px}
+  .hero-cat-btn{aspect-ratio:auto;height:52vh;border-radius:18px}
+  .hero-cat-logo{width:clamp(26px,3.2vw,56px);height:clamp(26px,3.2vw,56px);border-radius:12px;padding:5px}
+  .hero-cat-nombre{font-size:clamp(13px,1.7vw,26px);line-height:1.25}
+  .hero-cat-pista{font-size:clamp(8px,.95vw,13px);letter-spacing:.22vw}
+  .hero-cat-info{gap:8px;padding:12px}
+  .hero-cat-puntos{right:12px;bottom:10px;gap:5px}
+  .hero-cat-puntos i{width:6px;height:6px}
+  .hero-cat-puntos i.on{width:18px}
+  .carrusel{margin:0 -16px 8px;padding-bottom:4px}
+  .carrusel-pista{gap:8px}
+  .carrusel-item{width:calc((100vw - 56px) / 8);border-radius:12px}
+  .carrusel-nombre{left:5px;right:5px;bottom:4px;font-size:clamp(8px,.85vw,12px)}
+  .cat-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .cat-tile{padding:6px 9px;gap:8px;border-radius:12px}
+  .cat-tile img{width:clamp(28px,3.6vw,52px);height:clamp(28px,3.6vw,52px);border-radius:9px;padding:3px}
+  .cat-tile-nombre{font-size:clamp(11px,1.15vw,16px)}
+  #seccionItems{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px}
+  #seccionItems .card-poster{border-radius:12px}
+  #seccionItems .card-nombre{font-size:clamp(9px,.95vw,13px);margin-top:5px}
+  .cat-cabecera{margin-bottom:8px}
+  .cat-cabecera h2{font-size:clamp(13px,1.4vw,18px)}
+  .cat-volver{font-size:clamp(11px,1vw,14px)}
+  .cat-info{font-size:clamp(10px,.9vw,12px)}
+}
+@media (orientation: landscape) and (max-height: 540px){
+  .hero-cat-btn{height:24vh}
+  .hero-cat-nombre{font-size:clamp(12px,1.7vw,18px)}
+  .hero-cat-logo{width:32px;height:32px;border-radius:9px;padding:3px}
+  .hero-cat-pista{font-size:8px}
+  .carrusel-item{width:calc((100vw - 56px) / 8)}
+  .cat-tile{padding:5px 8px}
+  .cat-tile img{width:30px;height:30px}
+  .cat-tile-nombre{font-size:11px}
 }
 .buscador input{flex:1;height:46px;border-radius:12px;border:1px solid #232b3a;background:#141a24;color:#eef1f6;font-size:1rem;padding:0 14px;outline:none}
 .buscador input:focus{border-color:#38bdf8}
