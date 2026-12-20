@@ -885,9 +885,17 @@ function pintarHeroTrailer(info) {
       titulo: info.trailerNombre || 'Tráiler',
       sitio: info.trailerSitio || 'youtube'
     };
+    estado.heroSilencio = false;
     arte.innerHTML = '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo') + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
-      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar">⛶</span>';
+      '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar">⛶</span>' +
+      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Silenciar">🔊</button>';
     arte.classList.remove('sin-arte');
+    const botonSonido = arte.querySelector('#heroSonido');
+    if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
+    if (estado.timerHeroSonido) clearTimeout(estado.timerHeroSonido);
+    estado.timerHeroSonido = setTimeout(function () {
+      if (estado.trailerActual) aplicarSonidoHero();
+    }, 1100);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
@@ -897,6 +905,39 @@ function pintarHeroTrailer(info) {
   }
 }
 
+function mandarComandoHero(mensaje) {
+  const arte = $('#detHeroArte');
+  if (!arte) return;
+  const marco = arte.querySelector('iframe');
+  if (!marco || !marco.contentWindow) return;
+  try { marco.contentWindow.postMessage(JSON.stringify(mensaje), '*'); } catch (e) {}
+}
+
+function aplicarSonidoHero() {
+  const t = estado.trailerActual;
+  if (!t) return;
+  if (t.sitio === 'vimeo') {
+    mandarComandoHero({ method: 'setMuted', value: [!!estado.heroSilencio] });
+    if (!estado.heroSilencio) mandarComandoHero({ method: 'setVolume', value: [1] });
+    mandarComandoHero({ method: 'play' });
+    return;
+  }
+  if (estado.heroSilencio) {
+    mandarComandoHero({ event: 'command', func: 'mute', args: [] });
+  } else {
+    mandarComandoHero({ event: 'command', func: 'unMute', args: [] });
+    mandarComandoHero({ event: 'command', func: 'playVideo', args: [] });
+  }
+}
+
+function alternarSonidoHero(e) {
+  if (e) { e.stopPropagation(); e.preventDefault(); }
+  estado.heroSilencio = !estado.heroSilencio;
+  const boton = $('#heroSonido');
+  if (boton) boton.textContent = estado.heroSilencio ? '🔇' : '🔊';
+  aplicarSonidoHero();
+}
+
 function urlTrailer(clave, sitio, modo) {
   if (sitio === 'vimeo') {
     if (modo === 'fondo') return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1&muted=1&loop=1&background=1';
@@ -904,8 +945,8 @@ function urlTrailer(clave, sitio, modo) {
   }
   if (modo === 'fondo') {
     return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
-      '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
-      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0';
+      '?autoplay=1&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
+      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1';
   }
   return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
     '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1';
