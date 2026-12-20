@@ -347,28 +347,56 @@ function verCategoriasSeccion(seccion) {
 function iniciarCarrusel(caja) {
   if (!caja) return;
   estado.carruselDir = 1;
+  const AUTO = 12;
+  const FRENADO = 280;
   let presionado = false;
   let scrollIni = 0;
   let xIni = 0;
+  let vel = AUTO;
+  let velMedida = 0;
+  let ultScroll = 0;
+  let ultScrollT = performance.now();
   let pausaHasta = 0;
   const coord = function (ev) {
     if (ev.touches && ev.touches[0]) return ev.touches[0].clientX;
     if (ev.changedTouches && ev.changedTouches[0]) return ev.changedTouches[0].clientX;
     return ev.clientX || 0;
   };
+  const envolver = function () {
+    const mitad = caja.scrollWidth / 2;
+    if (mitad <= 0) return;
+    if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
+    else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
+  };
   const bajar = function (ev) {
     presionado = true;
     scrollIni = caja.scrollLeft;
     xIni = coord(ev);
+    vel = 0;
+    velMedida = 0;
+    ultScroll = caja.scrollLeft;
+    ultScrollT = performance.now();
   };
   const subir = function (ev) {
     if (!presionado) return;
     presionado = false;
     const xFin = coord(ev);
     const movido = caja.scrollLeft - scrollIni;
-    if (Math.abs(movido) > 6) estado.carruselDir = movido > 0 ? 1 : -1;
-    else if (Math.abs(xFin - xIni) > 18) estado.carruselDir = (xFin - xIni) < 0 ? 1 : -1;
-    pausaHasta = performance.now() + 140;
+    let dir = estado.carruselDir || 1;
+    if (Math.abs(velMedida) > 20) {
+      dir = velMedida > 0 ? 1 : -1;
+      vel = Math.max(-900, Math.min(900, velMedida));
+    } else if (Math.abs(movido) > 6) {
+      dir = movido > 0 ? 1 : -1;
+      vel = dir * AUTO;
+    } else if (Math.abs(xFin - xIni) > 18) {
+      dir = (xFin - xIni) < 0 ? 1 : -1;
+      vel = dir * AUTO;
+    } else {
+      vel = dir * AUTO;
+    }
+    estado.carruselDir = dir;
+    pausaHasta = performance.now() + 80;
   };
   caja.ontouchstart = bajar;
   caja.ontouchend = subir;
@@ -377,14 +405,23 @@ function iniciarCarrusel(caja) {
   caja.onpointerup = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
   caja.onpointercancel = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
   caja.onwheel = function (ev) {
-    if (Math.abs(ev.deltaX) > 2) estado.carruselDir = ev.deltaX > 0 ? 1 : -1;
-    pausaHasta = performance.now() + 200;
+    if (Math.abs(ev.deltaX) > 2) {
+      estado.carruselDir = ev.deltaX > 0 ? 1 : -1;
+      vel = Math.max(-900, Math.min(900, vel + ev.deltaX * 12));
+    }
+    pausaHasta = performance.now() + 120;
   };
   caja.onscroll = function () {
-    const mitad = caja.scrollWidth / 2;
-    if (mitad <= 0) return;
-    if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
-    else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
+    const ahora = performance.now();
+    const dtS = ahora - ultScrollT;
+    const d = caja.scrollLeft - ultScroll;
+    if (presionado && dtS > 0) {
+      const v = (d / dtS) * 1000;
+      velMedida = velMedida * 0.6 + v * 0.4;
+    }
+    ultScroll = caja.scrollLeft;
+    ultScrollT = ahora;
+    envolver();
   };
   let ultimo = performance.now();
   const paso = function () {
@@ -396,9 +433,12 @@ function iniciarCarrusel(caja) {
     if (document.hidden || !caja.isConnected || caja.hidden) return;
     const mitad = caja.scrollWidth / 2;
     if (mitad <= 0) return;
-    caja.scrollLeft += (estado.carruselDir || 1) * 0.02 * dt;
-    if (caja.scrollLeft >= mitad) caja.scrollLeft -= mitad;
-    else if (caja.scrollLeft < 0) caja.scrollLeft += mitad;
+    const objetivo = (estado.carruselDir || 1) * AUTO;
+    const k = Math.min(1, dt / FRENADO);
+    vel += (objetivo - vel) * k;
+    if (Math.abs(vel - objetivo) < 0.15) vel = objetivo;
+    caja.scrollLeft += (vel * dt) / 1000;
+    envolver();
   };
   if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
   estado.carruselRaf = requestAnimationFrame(paso);
