@@ -42,7 +42,7 @@ main{min-height:calc(100vh - 62px)}
 .carrusel-nombre{position:absolute;left:8px;right:8px;bottom:7px;z-index:1;font-size:.66rem;font-weight:800;color:#eef6ff;line-height:1.2;text-shadow:0 1px 6px rgba(0,0,0,.8);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;text-align:left}
 .hero-cat{margin:0 0 10px}
 .hero-cat[hidden]{display:none}
-.hero-cat-btn{position:relative;display:block;width:100%;aspect-ratio:26/10;border-radius:16px;overflow:hidden;border:1px solid rgba(56,189,248,.22);background:#0b0f16;padding:0;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.hero-cat-btn{position:relative;display:block;width:100%;aspect-ratio:26/10;border-radius:16px;overflow:hidden;border:1px solid rgba(56,189,248,.22);background:#0b0f16;padding:0;cursor:pointer;box-shadow:0 12px 32px rgba(0,0,0,.5);touch-action:pan-y}
 .hero-cat-btn:active{transform:scale(.985)}
 .hero-cat-fondo{position:absolute;inset:-14%;width:128%;height:128%;object-fit:cover;filter:blur(20px) brightness(.55) saturate(1.25);transition:opacity .45s ease;pointer-events:none;animation:heroCatZoom 14s ease-in-out infinite alternate}
 @keyframes heroCatZoom{from{transform:scale(1)}to{transform:scale(1.08)}}
