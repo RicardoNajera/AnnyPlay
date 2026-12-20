@@ -687,6 +687,13 @@ function abrirFichaPaquete(item) {
   const poster = $('#detPoster');
   poster.onerror = function () { poster.onerror = null; poster.src = placeholder(titulo); };
   poster.src = item.caratula || placeholder(titulo);
+  poster.onclick = null;
+  if (!esSerie && item.stream_url) {
+    poster.style.cursor = 'pointer';
+    poster.onclick = function () { reproducir(item.stream_url, titulo); };
+  } else {
+    poster.style.cursor = '';
+  }
   estado.caratulaActual = item.caratula || '';
   $('#detTitulo').textContent = titulo;
   $('#detTipo').textContent = esSerie ? 'Serie' : 'Película';
@@ -1998,6 +2005,15 @@ function limpiarReproductor() {
 
 function abrirHls(url) {
   const video = $('#video');
+  const nativo = video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl');
+  if (nativo) {
+    video.src = url;
+    if (estado.quererPlay) {
+      const p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+    return;
+  }
   if (window.Hls && window.Hls.isSupported()) {
     estado.hls = new window.Hls({ enableWorker: true, lowLatencyMode: true, startLevel: -1 });
     estado.hls.loadSource(url);
@@ -2008,6 +2024,10 @@ function abrirHls(url) {
         estado.hlsNiveles = lv.map(function (l) { return { height: l.height || 0, bitrate: l.bitrate || 0 }; });
         estado.hls.currentLevel = -1;
       } catch (e) { estado.hlsNiveles = []; }
+      if (estado.quererPlay) {
+        const p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      }
     });
     estado.hls.on(window.Hls.Events.ERROR, function (evt, data) {
       if (data && data.fatal) {
@@ -2106,6 +2126,7 @@ function reproducir(url, titulo, inicio) {
   if (!url) return;
   const video = $('#video');
   const cont = $('#player');
+  estado.quererPlay = true;
   if (estado.metaVideo) {
     reportarFinal('cierre');
     estado.metaVideo = null;
@@ -2178,6 +2199,7 @@ function reproducir(url, titulo, inicio) {
 }
 
 function cerrarPlayer() {
+  estado.quererPlay = false;
   reportarFinal('cierre');
   estado.metaVideo = null;
   limpiarReproductor();
@@ -2292,9 +2314,11 @@ function prepararPlayer() {
 
   $('#plPlay').addEventListener('click', function () {
     if (video.paused) {
+      estado.quererPlay = true;
       const p = video.play();
       if (p && p.catch) p.catch(function () {});
     } else {
+      estado.quererPlay = false;
       video.pause();
     }
     mostrarControles();
@@ -2303,7 +2327,16 @@ function prepararPlayer() {
   video.addEventListener('click', mostrarControles);
   video.addEventListener('play', function () { pintarBotonPlay(); mostrarControles(); });
   video.addEventListener('pause', function () { pintarBotonPlay(); mostrarControles(); });
-  video.addEventListener('ended', function () { pintarBotonPlay(); mostrarControles(); });
+  video.addEventListener('ended', function () { estado.quererPlay = false; pintarBotonPlay(); mostrarControles(); });
+  const reintentarPlay = function () {
+    if (estado.quererPlay && video.paused && !video.ended) {
+      const p = video.play();
+      if (p && p.catch) p.catch(function () {});
+    }
+  };
+  video.addEventListener('loadeddata', reintentarPlay);
+  video.addEventListener('canplay', reintentarPlay);
+  video.addEventListener('loadedmetadata', reintentarPlay);
   video.addEventListener('waiting', function () { cont.classList.add('cargando'); });
   video.addEventListener('playing', function () { cont.classList.remove('cargando'); pintarBotonPlay(); mostrarControles(); });
   video.addEventListener('canplay', function () { cont.classList.remove('cargando'); });
