@@ -998,7 +998,7 @@ function crearHeroYouTube(arte, clave) {
         videoId: clave,
         playerVars: {
           autoplay: 1, controls: 0, loop: 1, playlist: clave, playsinline: 1, rel: 0,
-          modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0
+          modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0, showinfo: 0
         },
         events: {
           onReady: function (ev) {
