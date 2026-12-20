@@ -124,7 +124,8 @@ function abrirSeccion(id) {
   });
   const sec = SECCIONES.find(function (s) { return s.id === id; }) || SECCIONES[0];
   estado.seccionActual = sec.id;
-  $('#seccionTitulo').textContent = sec.nombre;
+  const tituloSeccion = $('#seccionTitulo');
+  if (tituloSeccion) tituloSeccion.textContent = sec.nombre;
   verCategoriasSeccion(sec.id);
 }
 
