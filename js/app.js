@@ -472,7 +472,6 @@ function iniciarCarrusel(caja) {
 
 function verCategoriaSeccion(seccion, cat) {
   cortarPaquete();
-  const cf = $('#contFila'); if (cf) cf.hidden = true;
   const hero = $('#seccionHero'); if (hero) hero.hidden = true;
   const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
@@ -2252,13 +2251,23 @@ function configurarInstalacion() {
   }
 }
 
+function tiposContinuarDeSeccion(sec) {
+  if (sec === 'peliculas') return ['pelicula'];
+  if (sec === 'series') return ['serie'];
+  if (sec === 'tv' || sec === 'tv_en_vivo') return ['tv'];
+  return ['pelicula', 'serie', 'tv'];
+}
+
 function pintarContinuar() {
   const fila = $('#contFila');
   const pista = $('#contPista');
   if (!fila || !pista) return;
   if (!window.ApCuenta || !window.ApCuenta.continuar) { fila.hidden = true; return; }
+  const seccionPedida = estado.seccionActual || 'tv';
   window.ApCuenta.continuar().then(function (d) {
-    const items = (d && d.continuar) || [];
+    if (seccionPedida !== estado.seccionActual) { pintarContinuar(); return; }
+    const permitidos = tiposContinuarDeSeccion(seccionPedida);
+    const items = ((d && d.continuar) || []).filter(function (it) { return permitidos.indexOf(it.tipo) >= 0; });
     const perfil = d && d.perfil;
     const etiqueta = $('#contPerfil');
     if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
