@@ -209,8 +209,37 @@ function tarjetaTile(cat, onTap) {
   return b;
 }
 
+function tarjetaTv(cat, onTap) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tv-card';
+  const nombre = cat.nombre || cat.id || '';
+  const fondo = document.createElement('span');
+  fondo.className = 'tv-fondo';
+  fondo.style.backgroundImage = 'url("' + (cat.caratula || placeholder(nombre)) + '")';
+  b.appendChild(fondo);
+  const velo = document.createElement('span');
+  velo.className = 'tv-velo';
+  b.appendChild(velo);
+  const vivo = document.createElement('span');
+  vivo.className = 'tv-vivo';
+  vivo.innerHTML = '<i></i>En vivo';
+  b.appendChild(vivo);
+  const logo = imagenPaquete(cat.caratula, nombre);
+  logo.className = 'tv-logo';
+  b.appendChild(logo);
+  const t = document.createElement('span');
+  t.className = 'tv-nombre';
+  t.textContent = nombre;
+  b.appendChild(t);
+  b.addEventListener('click', function () { onTap(cat); });
+  return b;
+}
+
 function verCategoriasSeccion(seccion) {
   cortarPaquete();
+  const vista = $('#vistaSeccion');
+  if (vista) vista.classList.toggle('tv-modo', seccion === 'tv');
   const cab = $('#catCabecera'); if (cab) cab.hidden = true;
   const catGrid = $('#seccionCategorias');
   const carrusel = $('#seccionCarrusel');
@@ -325,7 +354,7 @@ function verCategoriasSeccion(seccion) {
       programarHero();
     }
 
-    if (carrusel && pista) {
+    if (carrusel && pista && seccion !== 'tv') {
       const destacadas = cats.slice(0, 18);
       const doble = destacadas.concat(destacadas);
       const fragC = document.createDocumentFragment();
@@ -337,8 +366,12 @@ function verCategoriasSeccion(seccion) {
     }
 
     if (catGrid) {
+      const esTv = seccion === 'tv';
+      catGrid.classList.toggle('tv-grid', esTv);
       const fragG = document.createDocumentFragment();
-      cats.forEach(function (c) { fragG.appendChild(tarjetaTile(c, abrir)); });
+      cats.forEach(function (c) {
+        fragG.appendChild(esTv ? tarjetaTv(c, abrir) : tarjetaTile(c, abrir));
+      });
       catGrid.innerHTML = '';
       catGrid.appendChild(fragG);
       catGrid.hidden = false;
@@ -2267,8 +2300,13 @@ function pintarContinuar() {
   const seccionPedida = estado.seccionActual || 'tv';
   window.ApCuenta.continuar().then(function (d) {
     if (seccionPedida !== estado.seccionActual) { pintarContinuar(); return; }
-    const permitidos = tiposContinuarDeSeccion(seccionPedida);
-    const items = ((d && d.continuar) || []).filter(function (it) { return permitidos.indexOf(it.tipo) >= 0; });
+    let items;
+    if (seccionPedida === 'tv' || seccionPedida === 'tv_en_vivo') {
+      items = (d && d.continuar_tv) || [];
+    } else {
+      const permitidos = tiposContinuarDeSeccion(seccionPedida);
+      items = ((d && d.continuar) || []).filter(function (it) { return permitidos.indexOf(it.tipo) >= 0; });
+    }
     const perfil = d && d.perfil;
     const etiqueta = $('#contPerfil');
     if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
@@ -2276,31 +2314,32 @@ function pintarContinuar() {
     pista.innerHTML = '';
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
+      const esTv = it.tipo === 'tv' || it.vivo;
       const dur = Number(it.duracion || 0);
       const pos = Number(it.posicion || 0);
       const pct = dur > 0 ? Math.max(3, Math.min(100, Math.round((pos / dur) * 100))) : 0;
       const rest = Number(it.restante || 0);
-      const restTxt = rest >= 1 ? ('Quedan ' + Math.round(rest) + ' min') : 'Casi al final';
-      const tipo = it.tipo === 'serie' ? 'Serie' : (it.tipo === 'tv' ? 'TV' : 'Película');
+      const restTxt = esTv ? 'Último canal visto' : (rest >= 1 ? ('Quedan ' + Math.round(rest) + ' min') : 'Casi al final');
+      const tipo = esTv ? 'En vivo' : (it.tipo === 'serie' ? 'Serie' : 'Película');
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'cont-card';
+      b.className = 'cont-card' + (esTv ? ' vivo' : '');
       b.innerHTML =
         '<span class="cont-art">' +
           '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="cont-velo"></span>' +
           '<span class="cont-play">' + ICO.play + '</span>' +
-          '<span class="cont-tipo">' + escapar(tipo) + '</span>' +
-          '<span class="cont-pos">' + escapar(fmtTiempo(pos)) + '</span>' +
+          '<span class="cont-tipo' + (esTv ? ' vivo' : '') + '">' + escapar(tipo) + '</span>' +
+          (esTv ? '' : '<span class="cont-pos">' + escapar(fmtTiempo(pos)) + '</span>') +
         '</span>' +
         '<span class="cont-info">' +
           '<b class="cont-titulo">' + escapar(it.titulo || 'Sin título') + '</b>' +
           '<span class="cont-meta">' + escapar(restTxt) + '</span>' +
-          '<span class="cont-barra"><i style="width:' + pct + '%"></i></span>' +
+          (esTv ? '<span class="cont-barra vivo"><i style="width:100%"></i></span>' : '<span class="cont-barra"><i style="width:' + pct + '%"></i></span>') +
         '</span>';
       const img = b.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
-      b.addEventListener('click', function () { reproducir(it.url, it.titulo, pos); });
+      b.addEventListener('click', function () { reproducir(it.url, it.titulo, esTv ? 0 : pos); });
       frag.appendChild(b);
     });
     pista.appendChild(frag);
