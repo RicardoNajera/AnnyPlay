@@ -76,10 +76,7 @@ const estado = {
   paqGen: 0,
   paqItems: [],
   heroTimer: null,
-  carruselRaf: null,
-  carruselPausaHasta: 0,
-  heroSwiped: false,
-  carruselDir: 1
+  heroSwiped: false
 };
 
 function escapar(t) {
@@ -148,8 +145,6 @@ function ajustarEscalaHorizontal() {
 function cortarPaquete() {
   if (estado.paqObs) { try { estado.paqObs.disconnect(); } catch (e) {} estado.paqObs = null; }
   if (estado.heroTimer) { clearInterval(estado.heroTimer); estado.heroTimer = null; }
-  if (estado.carruselRaf) { cancelAnimationFrame(estado.carruselRaf); estado.carruselRaf = null; }
-  estado.carruselPausaHasta = 0;
   estado.paqGen = (estado.paqGen || 0) + 1;
   estado.paq = null;
 }
