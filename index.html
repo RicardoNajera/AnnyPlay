@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -49,6 +49,12 @@
     <div class="grid" id="resultados"></div>
   </section>
 </main>
+
+<div class="trailer-fondo" id="trailerFondo" hidden>
+  <iframe id="trailerFondoFrame" hidden allow="autoplay; encrypted-media" tabindex="-1" aria-hidden="true"></iframe>
+  <img id="trailerFondoImg" hidden alt="">
+  <div class="trailer-velo"></div>
+</div>
 
 <div class="sheet" id="detalle" hidden>
   <div class="sheet-box">
@@ -97,6 +103,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
-<script src="js/app.js?v=23"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

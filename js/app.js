@@ -789,8 +789,11 @@ function pintarTmdb(info) {
   if (!caja) return;
   if (!info) {
     caja.innerHTML = '';
+    pintarFondoTrailer(null);
     return;
   }
+
+  pintarFondoTrailer(info);
 
   let html = '';
   const linea = [];
@@ -800,15 +803,7 @@ function pintarTmdb(info) {
   if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
 
   if (info.trailer) {
-    html += '<div class="hero-trailer" id="heroTrailer" role="button" aria-label="Ver tráiler">' +
-      '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(info.trailer) +
-      '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(info.trailer) +
-      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1" allow="autoplay; encrypted-media" loading="lazy"></iframe>' +
-      '<span class="hero-trailer-play">▶ Ver tráiler completo</span>' +
-      '<span class="hero-trailer-tag">TRÁILER</span>' +
-      '</div>';
-  } else if (info.imagenes.length) {
-    html += '<div class="hero-trailer solo-imagen"><img src="' + escapar(info.imagenes[0]) + '" alt=""></div>';
+    html += '<button class="trailer-abrir" id="btnTrailerCine" type="button">▶ Ver tráiler completo</button>';
   }
 
   if (info.plataforma) {
@@ -853,12 +848,57 @@ function pintarTmdb(info) {
 
   caja.innerHTML = html;
 
-  const botonTrailer = caja.querySelector('#heroTrailer');
+  const botonTrailer = caja.querySelector('#btnTrailerCine');
   if (botonTrailer && info.trailer) {
     botonTrailer.addEventListener('click', function () {
       abrirCine(info.trailer, info.trailerNombre || 'Tráiler');
     });
   }
+}
+
+function pintarFondoTrailer(info) {
+  const fondo = $('#trailerFondo');
+  if (!fondo) return;
+  const marco = $('#trailerFondoFrame');
+  const imagen = $('#trailerFondoImg');
+  const detalle = $('#detalle');
+  const trailer = info && info.trailer ? info.trailer : '';
+  const imagenFondo = info && info.imagenes && info.imagenes.length ? info.imagenes[0] : '';
+  if (!trailer && !imagenFondo) {
+    marco.src = 'about:blank';
+    marco.hidden = true;
+    imagen.hidden = true;
+    imagen.removeAttribute('src');
+    fondo.hidden = true;
+    detalle.classList.remove('con-fondo');
+    return;
+  }
+  if (trailer) {
+    imagen.hidden = true;
+    imagen.removeAttribute('src');
+    marco.hidden = false;
+    marco.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(trailer) +
+      '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(trailer) +
+      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0';
+  } else {
+    marco.src = 'about:blank';
+    marco.hidden = true;
+    imagen.hidden = false;
+    imagen.src = imagenFondo;
+  }
+  fondo.hidden = false;
+  detalle.classList.add('con-fondo');
+}
+
+function cerrarFondoTrailer() {
+  const fondo = $('#trailerFondo');
+  if (!fondo) return;
+  $('#trailerFondoFrame').src = 'about:blank';
+  $('#trailerFondoFrame').hidden = true;
+  $('#trailerFondoImg').hidden = true;
+  $('#trailerFondoImg').removeAttribute('src');
+  fondo.hidden = true;
+  $('#detalle').classList.remove('con-fondo');
 }
 
 function abrirCine(clave, titulo) {
@@ -966,6 +1006,7 @@ function abrirFicha(res) {
 function cerrarDetalle() {
   $('#detalle').hidden = true;
   $('#detTmdb').innerHTML = '';
+  cerrarFondoTrailer();
 }
 
 function urlReproducible(url) {
