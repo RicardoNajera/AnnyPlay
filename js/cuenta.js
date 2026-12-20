@@ -301,6 +301,13 @@
     return api('/recomendadas', 'GET', null, { token: sesion.token });
   }
 
+  function obtenerGuardados() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve([]);
+    return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+      return (((d && d.listas) || {}).ver_despues) || [];
+    });
+  }
+
   function toggleLista(item, lista) {
     if (!sesion || !sesion.token) return Promise.reject();
     return api('/lista', 'POST', {
@@ -414,6 +421,7 @@
     continuar: obtenerContinuar,
     recomendar: recomendar,
     recomendadas: obtenerRecomendadas,
+    guardados: obtenerGuardados,
     revisar: function () { return latidoUnaVez(); }
   };
   function cerrarSesion() {

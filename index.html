@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=57">
+<link rel="stylesheet" href="css/app.css?v=58">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -57,6 +57,12 @@
         <span class="cont-perfil" id="recPerfil"></span>
       </div>
       <div class="cont-pista" id="recPista"></div>
+    </div>
+    <div class="guard-fila" id="guardFila" hidden>
+      <div class="cont-cab">
+        <h3><span class="guard-punto"></span>Guardados</h3>
+      </div>
+      <div class="cont-pista" id="guardPista"></div>
     </div>
     <div class="carrusel" id="seccionCarrusel" hidden>
       <div class="carrusel-pista" id="seccionCarruselPista"></div>
@@ -237,10 +243,21 @@
   </div>
 </div>
 
+<div class="salir-modal" id="salirModal" hidden>
+  <div class="salir-box">
+    <div class="salir-logo">Anny<span>Play</span></div>
+    <p class="salir-texto">¿Quieres salir de la app?</p>
+    <div class="salir-botones">
+      <button class="salir-btn" id="salirNo" type="button">Quedarme</button>
+      <button class="salir-btn salir" id="salirSi" type="button">Salir</button>
+    </div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
-<script src="js/app.js?v=73"></script>
-<script src="js/cuenta.js?v=14"></script>
+<script src="js/app.js?v=74"></script>
+<script src="js/cuenta.js?v=15"></script>
 </body>
 </html>
