@@ -660,6 +660,7 @@ function tmdbBuscar(titulo, anio) {
   if (tmdbCache.has(clave)) return tmdbCache.get(clave);
 
   const consulta = String(titulo || '').replace(/\(\s*\d{4}\s*\)/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  let rutaTitulo = '';
   const promesa = tmdbGet('/search/multi', { query: consulta, include_adult: 'false' }).then(function (r) {
     if (!r || !r.results) return null;
     const objetivo = norm(consulta);
@@ -687,12 +688,29 @@ function tmdbBuscar(titulo, anio) {
     if (!elegido) return null;
     const tipo = elegido.media_type === 'movie' ? 'movie' : 'tv';
     const ruta = '/' + tipo + '/' + elegido.id;
+    rutaTitulo = ruta;
     return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos' }).then(function (d) {
       if (!d) return null;
-      if (!d.overview) {
-        return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos', language: 'en-US' }).then(function (d2) { return d2 || d; });
-      }
-      return d;
+      const videosBase = (d.videos && d.videos.results) ? d.videos.results : [];
+      const hayTrailer = videosBase.some(function (v) {
+        return v && v.key && (v.site === 'YouTube' || v.site === 'Vimeo');
+      });
+      const faltaSinopsis = !d.overview;
+      if (hayTrailer && !faltaSinopsis) return d;
+      return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos', language: 'en-US' }).then(function (d2) {
+        if (!d2) return d;
+        const mezcla = Object.assign({}, d);
+        if (faltaSinopsis && d2.overview) mezcla.overview = d2.overview;
+        if (!hayTrailer) {
+          const videosEn = (d2.videos && d2.videos.results) ? d2.videos.results : [];
+          mezcla.videos = {
+            results: videosBase.concat(videosEn.filter(function (x) {
+              return !videosBase.some(function (y) { return y.key === x.key; });
+            }))
+          };
+        }
+        return mezcla;
+      });
     });
   }).then(function (d) {
     if (!d) return null;
@@ -705,11 +723,12 @@ function tmdbBuscar(titulo, anio) {
       plataforma: null,
       imagenes: [],
       trailer: '',
+      trailerSitio: '',
       trailerNombre: ''
     };
     const videos = (d.videos && d.videos.results) ? d.videos.results : [];
     const candidatos = videos.filter(function (v) {
-      return v && v.site === 'YouTube' && v.key;
+      return v && v.key && (v.site === 'YouTube' || v.site === 'Vimeo');
     }).map(function (v) {
       let puntos = 0;
       if (v.type === 'Trailer') puntos += 40;
@@ -719,10 +738,12 @@ function tmdbBuscar(titulo, anio) {
       const idioma = String(v.iso_639_1 || '').toLowerCase();
       if (idioma === 'es') puntos += 30;
       else if (idioma === 'en') puntos += 10;
+      if (v.site === 'YouTube') puntos += 3;
       return { v: v, puntos: puntos };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
-    if (candidatos.length && candidatos[0].puntos >= 40) {
+    if (candidatos.length) {
       info.trailer = candidatos[0].v.key;
+      info.trailerSitio = candidatos[0].v.site === 'Vimeo' ? 'vimeo' : 'youtube';
       info.trailerNombre = candidatos[0].v.name || 'Tráiler';
     }
     ((d.credits && d.credits.cast) || []).slice(0, 12).forEach(function (a) {
@@ -793,18 +814,24 @@ function pintarTmdb(info) {
     return;
   }
 
-  pintarFondoTrailer(info);
+  pintarFondoTrailer(null);
 
   let html = '';
+  if (info.trailer) {
+    html += '<div class="mini-trailer" id="miniTrailer" role="button" aria-label="Ver tráiler">' +
+      '<iframe src="' + urlTrailer(info.trailer, info.trailerSitio, 'fondo') + '" allow="autoplay; encrypted-media" tabindex="-1"></iframe>' +
+      '<span class="mini-tag">TRÁILER</span>' +
+      '<span class="mini-ampliar">⛶</span>' +
+      '</div>';
+  } else if (info.imagenes.length) {
+    html += '<div class="mini-trailer solo-imagen"><img src="' + escapar(info.imagenes[0]) + '" alt="">' +
+      '<span class="mini-tag">AVANCE</span></div>';
+  }
   const linea = [];
   if (info.nota) linea.push('<b>' + escapar(info.nota) + '</b> / 10');
   if (info.generos) linea.push(escapar(info.generos));
   if (linea.length) html += '<div class="tmdb-linea">' + linea.join(' · ') + '</div>';
   if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
-
-  if (info.trailer) {
-    html += '<button class="trailer-abrir" id="btnTrailerCine" type="button">▶ Ver tráiler completo</button>';
-  }
 
   if (info.plataforma) {
     html += '<div class="plat-hero" style="--pc:' + escapar(info.plataforma.color) + '">' +
@@ -848,12 +875,26 @@ function pintarTmdb(info) {
 
   caja.innerHTML = html;
 
-  const botonTrailer = caja.querySelector('#btnTrailerCine');
+  const botonTrailer = caja.querySelector('#miniTrailer');
   if (botonTrailer && info.trailer) {
     botonTrailer.addEventListener('click', function () {
-      abrirCine(info.trailer, info.trailerNombre || 'Tráiler');
+      abrirCine(info.trailer, info.trailerNombre || 'Tráiler', info.trailerSitio || 'youtube');
     });
   }
+}
+
+function urlTrailer(clave, sitio, modo) {
+  if (sitio === 'vimeo') {
+    if (modo === 'fondo') return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1&muted=1&loop=1&background=1';
+    return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1';
+  }
+  if (modo === 'fondo') {
+    return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
+      '?autoplay=1&mute=1&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
+      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0';
+  }
+  return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
+    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1';
 }
 
 function pintarFondoTrailer(info) {
@@ -901,10 +942,9 @@ function cerrarFondoTrailer() {
   $('#detalle').classList.remove('con-fondo');
 }
 
-function abrirCine(clave, titulo) {
+function abrirCine(clave, titulo, sitio) {
   $('#cineTitulo').textContent = titulo || 'Tráiler';
-  $('#cineFrame').src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
-    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1';
+  $('#cineFrame').src = urlTrailer(clave, sitio || 'youtube', 'cine');
   $('#cine').hidden = false;
 }
 
