@@ -2021,10 +2021,33 @@ function tipoReproduccion(url) {
   return 'pelicula';
 }
 
+function reportarFinal(accion) {
+  if (!estado.metaVideo || !window.ApCuenta || !window.ApCuenta.reportar) return;
+  const video = $('#video');
+  if (!video) return;
+  const dur = isFinite(video.duration) ? video.duration : 0;
+  const pos = video.currentTime || 0;
+  window.ApCuenta.reportar({
+    tipo: estado.metaVideo.tipo,
+    titulo: estado.metaVideo.titulo,
+    url: estado.metaVideo.url,
+    caratula: estado.metaVideo.caratula,
+    posicion: pos,
+    duracion: dur,
+    delta: 0,
+    accion: accion || 'cierre',
+    keepalive: true
+  });
+}
+
 function reproducir(url, titulo, inicio) {
   if (!url) return;
   const video = $('#video');
   const cont = $('#player');
+  if (estado.metaVideo) {
+    reportarFinal('cierre');
+    estado.metaVideo = null;
+  }
   cerrarDetalle();
   cont.hidden = false;
   cont.classList.add('detenido');
@@ -2060,9 +2083,10 @@ function reproducir(url, titulo, inicio) {
       titulo: estado.metaVideo.titulo,
       url: estado.metaVideo.url,
       caratula: estado.metaVideo.caratula,
-      posicion: 0,
+      posicion: inicio || 0,
       duracion: 0,
-      delta: 0
+      delta: 0,
+      accion: 'inicio'
     });
   }
   const baja = destino.toLowerCase();
@@ -2084,6 +2108,8 @@ function reproducir(url, titulo, inicio) {
 }
 
 function cerrarPlayer() {
+  reportarFinal('cierre');
+  estado.metaVideo = null;
   limpiarReproductor();
   const cont = $('#player');
   cont.hidden = true;
@@ -2093,7 +2119,7 @@ function cerrarPlayer() {
   } else if (document.webkitFullscreenElement === cont && document.webkitExitFullscreen) {
     try { document.webkitExitFullscreen(); } catch (e) {}
   }
-  pintarContinuar();
+  setTimeout(pintarContinuar, 600);
 }
 
 function prepararPlayer() {
@@ -2136,7 +2162,10 @@ function prepararPlayer() {
       $('#plActual').textContent = fmtTiempo(t);
     }
   });
-  barra.addEventListener('change', soltar);
+  barra.addEventListener('change', function () {
+    soltar();
+    if (estado.metaVideo) reportarAvance('salto');
+  });
   barra.addEventListener('touchend', soltar);
 
   $('#plSonido').addEventListener('click', function () {
@@ -2145,11 +2174,12 @@ function prepararPlayer() {
     mostrarControles();
   });
 
-  const reportarAvance = function () {
+  const reportarAvance = function (accion) {
     if (!estado.metaVideo || !window.ApCuenta || !window.ApCuenta.reportar) return;
     const ahora = performance.now();
     const delta = (ahora - (estado.ultimoReporte || ahora)) / 1000;
-    if (delta < 3) return;
+    const act = accion || 'progreso';
+    if (act === 'progreso' && delta < 3) return;
     estado.ultimoReporte = ahora;
     window.ApCuenta.reportar({
       tipo: estado.metaVideo.tipo,
@@ -2158,14 +2188,16 @@ function prepararPlayer() {
       caratula: estado.metaVideo.caratula,
       posicion: video.currentTime || 0,
       duracion: isFinite(video.duration) ? video.duration : 0,
-      delta: Math.min(120, delta)
+      delta: Math.max(0, Math.min(120, delta)),
+      accion: act,
+      keepalive: act !== 'progreso'
     });
   };
   setInterval(function () {
-    if (video && !video.paused && !video.ended) reportarAvance();
+    if (video && !video.paused && !video.ended) reportarAvance('progreso');
   }, 12000);
-  video.addEventListener('pause', reportarAvance);
-  video.addEventListener('ended', reportarAvance);
+  video.addEventListener('pause', function () { reportarAvance('pausa'); });
+  video.addEventListener('ended', function () { reportarAvance('fin'); });
   video.addEventListener('loadedmetadata', function () {
     if (estado.inicioVideo > 5 && isFinite(video.duration)) {
       try { video.currentTime = Math.min(estado.inicioVideo, Math.max(0, video.duration - 5)); } catch (e) {}
@@ -2275,7 +2307,11 @@ function iniciar() {
   abrirSeccion('tv');
   pintarContinuar();
   window.addEventListener('annyplay:perfil', pintarContinuar);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) pintarContinuar(); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) reportarFinal('cierre');
+    else pintarContinuar();
+  });
+  window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();

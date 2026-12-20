@@ -9,10 +9,11 @@
   try { sesion = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) { sesion = null; }
   if (!sesion || !sesion.token) sesion = null;
 
-  function api(ruta, metodo, cuerpo, query) {
+  function api(ruta, metodo, cuerpo, query, extra) {
     let url = API + ruta;
     if (query) url += '?' + new URLSearchParams(query).toString();
     const opt = { method: metodo || 'GET', cache: 'no-store' };
+    if (extra) { Object.keys(extra).forEach(function (k) { opt[k] = extra[k]; }); }
     if (cuerpo) { opt.headers = { 'Content-Type': 'application/json' }; opt.body = JSON.stringify(cuerpo); }
     return fetch(url, opt).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (d) {
@@ -382,10 +383,12 @@
 
   function reportar(meta) {
     if (!sesion || !sesion.token || !sesion.perfil || !meta) return;
+    const extra = meta.keepalive ? { keepalive: true } : undefined;
     api('/historial', 'POST', {
       token: sesion.token, tipo: meta.tipo || 'pelicula', titulo: meta.titulo || '', url: meta.url || '',
-      caratula: meta.caratula || '', posicion: meta.posicion || 0, duracion: meta.duracion || 0, delta: meta.delta || 0
-    }).catch(function () {});
+      caratula: meta.caratula || '', posicion: meta.posicion || 0, duracion: meta.duracion || 0, delta: meta.delta || 0,
+      accion: meta.accion || 'progreso'
+    }, null, extra).catch(function () {});
   }
 
   window.ApCuenta = {
