@@ -66,7 +66,7 @@
       nom.textContent = p.nombre;
       const tipo = document.createElement('span');
       tipo.className = 'perfil-tipo';
-      tipo.textContent = p.bloqueado ? 'bloqueado' : (p.tipo === 'dueno' ? 'dueño' : 'invitado');
+      tipo.textContent = p.bloqueado ? 'bloqueado' : (p.tipo === 'dueno' ? 'principal' : 'invitado');
       b.appendChild(av); b.appendChild(nom); b.appendChild(tipo);
       if (p.bloqueado && !permitirBloqueados) b.disabled = true;
       else b.addEventListener('click', function () { alElegir(p); });
@@ -106,7 +106,7 @@
         if (!lista.length) {
           sesion = null;
           guardar();
-          msg.textContent = 'El dueño aún no ha creado invitados (o están bloqueados)';
+          msg.textContent = 'La cuenta principal aún no ha creado invitados (o están bloqueados)';
           return;
         }
       }
@@ -486,7 +486,7 @@
     const sh = $('#perfilSheet');
     if (!sh) return;
     sh.hidden = false;
-    $('#perfilTitulo').textContent = sesion.perfil.tipo === 'dueno' ? 'Perfil dueño' : 'Mi perfil';
+    $('#perfilTitulo').textContent = sesion.perfil.tipo === 'dueno' ? 'Cuenta principal' : 'Mi perfil';
     $('#perfilNombreInput').value = sesion.perfil.nombre || '';
     $('#perfilNombreInput').disabled = sesion.perfil.tipo === 'dueno';
     $('#perfilOwner').hidden = sesion.perfil.tipo !== 'dueno';
@@ -516,7 +516,7 @@
       if (bd) bd.classList.toggle('on', modo === 'dueno');
       if (bi) bi.classList.toggle('on', modo === 'invitado');
       const btn = $('#cuentaEntrarBtn');
-      if (btn) btn.textContent = modo === 'invitado' ? 'Entrar como invitado' : 'Entrar como dueño';
+      if (btn) btn.textContent = modo === 'invitado' ? 'Entrar como invitado' : 'Entrar';
       const msg = $('#cuentaMsg'); if (msg) msg.textContent = '';
     };
     const btnDueno = $('#modoDueno'); if (btnDueno) btnDueno.addEventListener('click', function () { cambiarModo('dueno'); });
