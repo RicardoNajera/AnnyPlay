@@ -382,124 +382,74 @@ function verCategoriasSeccion(seccion) {
 function iniciarCarrusel(caja) {
   const pista = caja.firstElementChild;
   if (!pista) return;
-  estado.carruselDir = -1;
-  const AUTO = 12;
-  const FRENADO = 320;
-  let offset = 0;
-  let vel = -AUTO;
-  let arrastrando = false;
+  if (estado.carruselRaf) { cancelAnimationFrame(estado.carruselRaf); estado.carruselRaf = null; }
+  const AUTO_PX = 18;
   let movido = false;
-  let eje = '';
+  let arrastrando = false;
   let x0 = 0;
-  let y0 = 0;
   let off0 = 0;
-  let t0 = 0;
-  let velUsuario = 0;
-  let pausaHasta = 0;
+  let ultimoUsuario = performance.now();
+  let ultimoAuto = 0;
   let ultimo = performance.now();
-  const salto = function () {
-    const mitad = Math.floor(pista.children.length / 2);
-    if (mitad < 1) return 0;
-    const w = pista.children[0].getBoundingClientRect().width;
-    const hueco = parseFloat(getComputedStyle(pista).columnGap || getComputedStyle(pista).gap) || 0;
-    return mitad * (w + hueco);
+  const mitad = function () {
+    const total = pista.scrollWidth;
+    const vis = caja.clientWidth || 0;
+    return Math.max(0, Math.min(total / 2, total - vis));
   };
-  const normalizar = function () {
-    const s = salto();
-    if (s <= 0) return;
-    while (offset <= -s) offset += s;
-    while (offset > 0) offset -= s;
-  };
-  const pintar = function () {
-    normalizar();
-    pista.style.transform = 'translate3d(' + offset.toFixed(3) + 'px,0,0)';
-  };
-  const bajar = function (ev) {
+  const tocar = function () { ultimoUsuario = performance.now(); };
+  caja.style.scrollBehavior = 'auto';
+  caja.addEventListener('touchstart', tocar, { passive: true });
+  caja.addEventListener('touchmove', tocar, { passive: true });
+  caja.addEventListener('scroll', function () {
+    if (performance.now() - ultimoAuto > 100) tocar();
+    const s = mitad();
+    if (s > 0 && caja.scrollLeft >= s + 2) caja.scrollLeft -= s;
+    else if (caja.scrollLeft < 0) caja.scrollLeft += s;
+  }, { passive: true });
+  caja.onpointerdown = function (ev) {
+    tocar();
+    if (ev.pointerType && ev.pointerType !== 'mouse') return;
     arrastrando = true;
     movido = false;
-    eje = '';
     x0 = ev.clientX;
-    y0 = ev.clientY;
-    off0 = offset;
-    t0 = performance.now();
-    velUsuario = 0;
+    off0 = caja.scrollLeft;
     try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
   };
-  const mover = function (ev) {
+  caja.onpointermove = function (ev) {
     if (!arrastrando) return;
     const dx = ev.clientX - x0;
-    const dy = ev.clientY - y0;
-    if (!eje) {
-      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
-      eje = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-      if (eje === 'y') {
-        arrastrando = false;
-        try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
-        return;
-      }
-    }
-    if (eje !== 'x') return;
+    if (Math.abs(dx) > 5) movido = true;
     if (ev.cancelable) ev.preventDefault();
-    movido = true;
-    const ahora = performance.now();
-    const dt = Math.max(1, ahora - t0);
-    const nuevo = off0 + dx;
-    velUsuario = ((nuevo - offset) / dt) * 1000;
-    offset = nuevo;
-    t0 = ahora;
-    pintar();
+    caja.scrollLeft = off0 - dx;
+    tocar();
   };
-  const soltar = function (ev) {
+  caja.onpointerup = function (ev) {
     if (!arrastrando) return;
     arrastrando = false;
     try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
-    if (eje !== 'x') { movido = false; return; }
-    if (Math.abs(velUsuario) > 12) {
-      estado.carruselDir = velUsuario < 0 ? -1 : 1;
-      vel = Math.max(-900, Math.min(900, velUsuario));
-    } else {
-      vel = estado.carruselDir * AUTO;
-    }
-    pausaHasta = performance.now() + 60;
+    tocar();
   };
+  caja.onpointercancel = caja.onpointerup;
+  caja.onwheel = function (ev) { if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) tocar(); };
   if (estado.carruselClickFn) caja.removeEventListener('click', estado.carruselClickFn, true);
   estado.carruselClickFn = function (ev) {
-    if (movido) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      movido = false;
-    }
+    if (movido) { ev.preventDefault(); ev.stopPropagation(); movido = false; }
   };
   caja.addEventListener('click', estado.carruselClickFn, true);
-  caja.onpointerdown = bajar;
-  caja.onpointermove = mover;
-  caja.onpointerup = soltar;
-  caja.onpointercancel = soltar;
-  caja.onwheel = function (ev) {
-    if (Math.abs(ev.deltaX) > 2) {
-      estado.carruselDir = ev.deltaX > 0 ? -1 : 1;
-      offset -= ev.deltaX;
-      vel = estado.carruselDir * AUTO;
-      pintar();
-    }
-  };
   const paso = function () {
     estado.carruselRaf = requestAnimationFrame(paso);
     const ahora = performance.now();
-    const dt = Math.min(80, ahora - ultimo);
+    const dt = Math.min(64, ahora - ultimo);
     ultimo = ahora;
     if (document.hidden || !caja.isConnected || caja.hidden) return;
-    if (arrastrando) { pintar(); return; }
-    if (ahora < pausaHasta) { pintar(); return; }
-    const objetivo = estado.carruselDir * AUTO;
-    const k = Math.min(1, dt / FRENADO);
-    vel += (objetivo - vel) * k;
-    if (Math.abs(vel - objetivo) < 0.2) vel = objetivo;
-    offset += (vel * dt) / 1000;
-    pintar();
+    if (arrastrando || ahora - ultimoUsuario < 1500) return;
+    const s = mitad();
+    let actual = caja.scrollLeft + (AUTO_PX * dt) / 1000;
+    if (s > 0 && actual >= s) actual -= s;
+    ultimoAuto = ahora;
+    caja.scrollLeft = actual;
   };
-  if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
-  pintar();
+  ultimo = performance.now();
   estado.carruselRaf = requestAnimationFrame(paso);
 }
 
@@ -511,6 +461,7 @@ function verCategoriaSeccion(seccion, cat) {
   const catGrid = $('#seccionCategorias'); if (catGrid) catGrid.hidden = true;
   const itemsGrid = $('#seccionItems');
   if (!itemsGrid) return;
+  itemsGrid.classList.toggle('tv-canales', seccion === 'tv');
   itemsGrid.hidden = false;
   itemsGrid.innerHTML = '';
   estado.paqItems = [];
@@ -550,21 +501,44 @@ function cargarMasPaquete() {
     const grid = $('#seccionItems');
     if (grid && lista.length) {
       const frag = document.createDocumentFragment();
+      const esTvLista = p.seccion === 'tv';
       lista.forEach(function (it, k) {
         const idx = base + k;
         const titulo = it.titulo || '';
         const card = document.createElement('button');
         card.type = 'button';
-        card.className = 'card';
         card.dataset.i = String(idx);
-        const poster = document.createElement('span');
-        poster.className = 'card-poster';
-        poster.appendChild(imagenPaquete(it.caratula, titulo));
-        const nom = document.createElement('span');
-        nom.className = 'card-nombre';
-        nom.textContent = titulo;
-        card.appendChild(poster);
-        card.appendChild(nom);
+        if (esTvLista) {
+          card.className = 'tv-canal';
+          const ico = document.createElement('span');
+          ico.className = 'tvc-ico';
+          ico.appendChild(imagenPaquete(it.caratula, titulo));
+          const txt = document.createElement('span');
+          txt.className = 'tvc-txt';
+          const nomTv = document.createElement('b');
+          nomTv.textContent = titulo;
+          const vivoTv = document.createElement('span');
+          vivoTv.className = 'tvc-vivo';
+          vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
+          txt.appendChild(nomTv);
+          txt.appendChild(vivoTv);
+          const play = document.createElement('span');
+          play.className = 'tvc-play';
+          play.innerHTML = ICO.play;
+          card.appendChild(ico);
+          card.appendChild(txt);
+          card.appendChild(play);
+        } else {
+          card.className = 'card';
+          const poster = document.createElement('span');
+          poster.className = 'card-poster';
+          poster.appendChild(imagenPaquete(it.caratula, titulo));
+          const nom = document.createElement('span');
+          nom.className = 'card-nombre';
+          nom.textContent = titulo;
+          card.appendChild(poster);
+          card.appendChild(nom);
+        }
         frag.appendChild(card);
       });
       grid.appendChild(frag);
@@ -2378,10 +2352,13 @@ function iniciar() {
   $('#btnCerrarBuscar').addEventListener('click', function () { cerrarBuscar(); });
   $('#catVolver').addEventListener('click', function () { verCategoriasSeccion(estado.seccionActual); });
   $('#seccionItems').addEventListener('click', function (e) {
-    const b = e.target && e.target.closest ? e.target.closest('.card') : null;
+    const b = e.target && e.target.closest ? e.target.closest('.card, .tv-canal') : null;
     if (!b) return;
     const item = (estado.paqItems || [])[Number(b.dataset.i)];
-    if (item) abrirFichaPaquete(item);
+    if (!item) return;
+    const esTvDirecto = (estado.paq && estado.paq.seccion === 'tv') || estado.seccionActual === 'tv';
+    if (esTvDirecto) { reproducir(item.url, item.titulo, 0); return; }
+    abrirFichaPaquete(item);
   });
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
   $('#q').addEventListener('keydown', function (e) {
