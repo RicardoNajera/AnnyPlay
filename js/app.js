@@ -522,12 +522,8 @@ function cargarMasPaquete() {
           vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
           txt.appendChild(nomTv);
           txt.appendChild(vivoTv);
-          const play = document.createElement('span');
-          play.className = 'tvc-play';
-          play.innerHTML = ICO.play;
           card.appendChild(ico);
           card.appendChild(txt);
-          card.appendChild(play);
         } else {
           card.className = 'card';
           const poster = document.createElement('span');
@@ -2302,7 +2298,6 @@ function pintarContinuar() {
         '<span class="cont-art">' +
           '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="cont-velo"></span>' +
-          '<span class="cont-play">' + ICO.play + '</span>' +
           '<span class="cont-tipo' + (esTv ? ' vivo' : '') + '">' + escapar(tipo) + '</span>' +
           (esTv ? '' : '<span class="cont-pos">' + escapar(fmtTiempo(pos)) + '</span>') +
         '</span>' +
@@ -2313,7 +2308,7 @@ function pintarContinuar() {
         '</span>';
       const img = b.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
-      b.addEventListener('click', function () { reproducir(it.url, it.titulo, esTv ? 0 : pos); });
+      b.addEventListener('click', function () { reproducir(it.stream_url || it.url, it.titulo, esTv ? 0 : pos); });
       frag.appendChild(b);
     });
     pista.appendChild(frag);
@@ -2357,7 +2352,7 @@ function iniciar() {
     const item = (estado.paqItems || [])[Number(b.dataset.i)];
     if (!item) return;
     const esTvDirecto = (estado.paq && estado.paq.seccion === 'tv') || estado.seccionActual === 'tv';
-    if (esTvDirecto) { reproducir(item.url, item.titulo, 0); return; }
+    if (esTvDirecto) { reproducir(item.stream_url || item.url, item.titulo, 0); return; }
     abrirFichaPaquete(item);
   });
   $('#q').addEventListener('input', function () { ejecutarBusqueda(false); });
