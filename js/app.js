@@ -37,6 +37,15 @@ const FILTROS = [
 
 const $ = (s) => document.querySelector(s);
 
+const ICO = {
+  play: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  pausa: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>',
+  sonido: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M14.8 9.2a4 4 0 0 1 0 5.6"/><path d="M17.4 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>',
+  mudo: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l4-3.5v12l-4-3.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg>',
+  cerrar: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  ampliar: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+};
+
 const estado = {
   vistaBuscar: false,
   filtro: 'todo',
@@ -758,7 +767,7 @@ function tmdbBuscar(titulo, anio) {
       trailerNombre: ''
     };
     const videos = (d.videos && d.videos.results) ? d.videos.results : [];
-    const candidatos = videos.filter(function (v) {
+    let candidatos = videos.filter(function (v) {
       return v && v.key && (v.site === 'YouTube' || v.site === 'Vimeo');
     }).map(function (v) {
       let puntos = 0;
@@ -767,11 +776,18 @@ function tmdbBuscar(titulo, anio) {
       else if (v.type === 'Clip') puntos += 5;
       if (v.official) puntos += 20;
       const idioma = String(v.iso_639_1 || '').toLowerCase();
-      if (idioma === 'es') puntos += 30;
+      if (idioma === 'es') puntos += 100;
       else if (idioma === 'en') puntos += 10;
       if (v.site === 'YouTube') puntos += 3;
       return { v: v, puntos: puntos };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
+    const enEspanol = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase() === 'es'; });
+    if (enEspanol.length) {
+      candidatos = enEspanol;
+    } else {
+      const enIngles = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase() === 'en'; });
+      if (enIngles.length) candidatos = enIngles;
+    }
     if (candidatos.length) {
       info.trailer = candidatos[0].v.key;
       info.trailerSitio = candidatos[0].v.site === 'Vimeo' ? 'vimeo' : 'youtube';
@@ -923,8 +939,13 @@ function pintarHeroTrailer(info) {
       sitio: sitio
     };
     estado.heroSilencio = false;
-    arte.innerHTML = '<span class="mini-tag">TRÁILER</span><span class="mini-ampliar" id="heroAmpliar" role="button" aria-label="Pantalla completa">⛶</span>' +
-      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Silenciar">🔊</button>';
+    arte.classList.remove('limpio');
+    arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
+      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>' +
+      '<button class="hero-cine" id="heroCine" type="button" aria-label="Pantalla completa">' +
+      '<span class="hero-cine-circulo">' + ICO.ampliar + '</span>' +
+      '<span class="hero-cine-txt">Pantalla completa</span>' +
+      '</button>';
     arte.classList.remove('sin-arte');
     if (sitio === 'youtube') {
       crearHeroYouTube(arte, info.trailer);
@@ -952,9 +973,9 @@ function pintarHeroTrailer(info) {
     }
     const botonSonido = arte.querySelector('#heroSonido');
     if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
-    const botonAmpliar = arte.querySelector('#heroAmpliar');
-    if (botonAmpliar) {
-      botonAmpliar.addEventListener('click', function (ev) {
+    const botonCine = arte.querySelector('#heroCine');
+    if (botonCine) {
+      botonCine.addEventListener('click', function (ev) {
         ev.stopPropagation();
         ev.preventDefault();
         abrirCineHero();
@@ -1009,6 +1030,23 @@ function crearHeroYouTube(arte, clave) {
               else { ev.target.unMute(); ev.target.setVolume(100); }
               ev.target.playVideo();
             } catch (e) {}
+          },
+          onStateChange: function (ev) {
+            const arteActual = $('#detHeroArte');
+            if (!arteActual) return;
+            if (ev.data === 1) {
+              if (estado.timerHeroLimpio) clearTimeout(estado.timerHeroLimpio);
+              estado.timerHeroLimpio = setTimeout(function () {
+                try {
+                  if (estado.heroPlayer && estado.heroPlayer.getPlayerState && estado.heroPlayer.getPlayerState() === 1) {
+                    arteActual.classList.add('limpio');
+                  }
+                } catch (e) {}
+              }, 1700);
+            } else if (ev.data === 2 || ev.data === 0) {
+              if (estado.timerHeroLimpio) { clearTimeout(estado.timerHeroLimpio); estado.timerHeroLimpio = null; }
+              arteActual.classList.remove('limpio');
+            }
           }
         }
       });
@@ -1045,9 +1083,9 @@ function alternarSonidoHero(e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
   estado.heroSilencio = !estado.heroSilencio;
   const boton = $('#heroSonido');
-  if (boton) boton.textContent = estado.heroSilencio ? '🔇' : '🔊';
+  if (boton) boton.innerHTML = estado.heroSilencio ? ICO.mudo : ICO.sonido;
   const botonCine = $('#cineMute');
-  if (botonCine) botonCine.textContent = estado.heroSilencio ? '🔇' : '🔊';
+  if (botonCine) botonCine.innerHTML = estado.heroSilencio ? ICO.mudo : ICO.sonido;
   const t = estado.trailerActual;
   if (!t) return;
   if (estado.heroPlayer && estado.heroListo) {
@@ -1156,7 +1194,7 @@ function abrirCineHero() {
   $('#cine').classList.add('solo-ui');
   document.body.classList.add('cine-hero');
   $('#cineControles').hidden = false;
-  $('#cineMute').textContent = estado.heroSilencio ? '🔇' : '🔊';
+  $('#cineMute').innerHTML = estado.heroSilencio ? ICO.mudo : ICO.sonido;
   $('#cine').hidden = false;
   estado.cineConHero = true;
   if (estado.timerCine) clearInterval(estado.timerCine);
@@ -1176,7 +1214,7 @@ function actualizarCine() {
     $('#cineActual').textContent = fmtTiempo(t);
     $('#cineTotal').textContent = fmtTiempo(d);
     const st = p.getPlayerState ? p.getPlayerState() : 0;
-    $('#cinePlay').textContent = (st === 1) ? '⏸' : '▶';
+    $('#cinePlay').innerHTML = (st === 1) ? ICO.pausa : ICO.play;
   } catch (e) {}
 }
 
@@ -1356,7 +1394,7 @@ function mostrarControles() {
 
 function pintarBotonPlay() {
   const v = $('#video');
-  $('#plPlay').textContent = v.paused ? '▶' : '⏸';
+  $('#plPlay').innerHTML = v.paused ? ICO.play : ICO.pausa;
   $('#player').classList.toggle('detenido', v.paused);
 }
 
@@ -1459,7 +1497,7 @@ function prepararPlayer() {
 
   $('#plSonido').addEventListener('click', function () {
     video.muted = !video.muted;
-    $('#plSonido').textContent = video.muted ? '🔇' : '🔊';
+    $('#plSonido').innerHTML = video.muted ? ICO.mudo : ICO.sonido;
     mostrarControles();
   });
 
@@ -1553,6 +1591,14 @@ function iniciar() {
   });
   $('#cerrarPlayer').addEventListener('click', cerrarPlayer);
   $('#cineCerrar').addEventListener('click', cerrarCine);
+  $('#cineCerrar').innerHTML = ICO.cerrar;
+  $('#plPantalla').innerHTML = ICO.ampliar;
+  $('#cerrarPlayer').innerHTML = ICO.cerrar;
+  $('#cerrarDetalle').innerHTML = ICO.cerrar;
+  $('#plSonido').innerHTML = ICO.sonido;
+  $('#plPlay').innerHTML = ICO.play;
+  $('#cinePlay').innerHTML = ICO.pausa;
+  $('#cineMute').innerHTML = ICO.sonido;
   $('#detHeroArte').addEventListener('click', function () {
     abrirCineHero();
   });
