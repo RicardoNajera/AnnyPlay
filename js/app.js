@@ -258,20 +258,48 @@ function cargarMasPaquete() {
   });
 }
 
+function anioDeTitulo(texto) {
+  const m = String(texto || '').match(/(19|20)\d{2}/);
+  return m ? m[0] : '';
+}
+
+function tituloLimpioPaquete(texto) {
+  return String(texto || '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\(\s*\d{4}\s*\)/g, ' ')
+    .replace(/[._]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 function abrirFichaPaquete(item) {
   if (!item) return;
   cerrarDetalle();
-  estado.fichaToken += 1;
+  const token = ++estado.fichaToken;
+  const titulo = item.titulo || '';
+  const anio = anioDeTitulo(titulo);
+  const esSerie = Array.isArray(item.temporadas);
   const poster = $('#detPoster');
-  poster.onerror = function () { poster.onerror = null; poster.src = placeholder(item.titulo); };
-  poster.src = item.caratula || placeholder(item.titulo);
-  $('#detTitulo').textContent = item.titulo || '';
-  $('#detTipo').textContent = Array.isArray(item.temporadas) ? 'Serie' : '';
-  $('#detMeta').textContent = '';
-  $('#detTmdb').innerHTML = '';
+  poster.onerror = function () { poster.onerror = null; poster.src = placeholder(titulo); };
+  poster.src = item.caratula || placeholder(titulo);
+  $('#detTitulo').textContent = titulo;
+  $('#detTipo').textContent = esSerie ? 'Serie' : 'Película';
+  $('#detMeta').textContent = anio || '';
+  pintarHeroTrailer(null);
+  $('#detTmdb').innerHTML = '<div class="det-cargando">Cargando ficha…</div>';
   const caja = $('#detTemporadas');
   caja.innerHTML = '';
-  if (Array.isArray(item.temporadas) && item.temporadas.length) {
+
+  tmdbBuscar(tituloLimpioPaquete(titulo), anio).then(function (info) {
+    if (token !== estado.fichaToken) return;
+    if (!info) {
+      pintarTmdb(null);
+      return;
+    }
+    pintarTmdb(info);
+  });
+
+  if (esSerie && item.temporadas.length) {
     item.temporadas.forEach(function (t) {
       const det = document.createElement('details');
       det.className = 'temp';
@@ -285,7 +313,7 @@ function abrirFichaPaquete(item) {
         li.textContent = ep.titulo || ('Episodio ' + (i + 1));
         if (ep.stream_url) {
           li.className = 'jugable';
-          li.addEventListener('click', function () { reproducir(ep.stream_url, ep.titulo || item.titulo || ''); });
+          li.addEventListener('click', function () { reproducir(ep.stream_url, ep.titulo || titulo); });
         }
         ol.appendChild(li);
       });
@@ -296,9 +324,10 @@ function abrirFichaPaquete(item) {
     const btn = document.createElement('button');
     btn.className = 'chip activo';
     btn.textContent = 'Reproducir';
-    btn.addEventListener('click', function () { reproducir(item.stream_url, item.titulo || ''); });
+    btn.addEventListener('click', function () { reproducir(item.stream_url, titulo); });
     caja.appendChild(btn);
   }
+
   $('#detalle').hidden = false;
 }
 
