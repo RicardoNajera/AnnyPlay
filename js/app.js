@@ -76,7 +76,9 @@ const estado = {
   paqGen: 0,
   paqItems: [],
   heroTimer: null,
-  heroSwiped: false
+  heroSwiped: false,
+  carruselRaf: null,
+  carruselDir: 1
 };
 
 function escapar(t) {
@@ -145,6 +147,7 @@ function ajustarEscalaHorizontal() {
 function cortarPaquete() {
   if (estado.paqObs) { try { estado.paqObs.disconnect(); } catch (e) {} estado.paqObs = null; }
   if (estado.heroTimer) { clearInterval(estado.heroTimer); estado.heroTimer = null; }
+  if (estado.carruselRaf) { cancelAnimationFrame(estado.carruselRaf); estado.carruselRaf = null; }
   estado.paqGen = (estado.paqGen || 0) + 1;
   estado.paq = null;
 }
@@ -320,11 +323,13 @@ function verCategoriasSeccion(seccion) {
 
     if (carrusel && pista) {
       const destacadas = cats.slice(0, 18);
+      const doble = destacadas.concat(destacadas);
       const fragC = document.createDocumentFragment();
-      destacadas.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, abrir)); });
+      doble.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, abrir)); });
       pista.innerHTML = '';
       pista.appendChild(fragC);
       carrusel.hidden = false;
+      iniciarCarrusel(carrusel);
     }
 
     if (catGrid) {
@@ -335,6 +340,75 @@ function verCategoriasSeccion(seccion) {
       catGrid.hidden = false;
     }
   }).catch(function () {});
+}
+
+function iniciarCarrusel(caja) {
+  if (!caja) return;
+  estado.carruselDir = 1;
+  const AUTO = 12;
+  let presionado = false;
+  let scrollIni = 0;
+  let xIni = 0;
+  let pausaHasta = 0;
+  const coord = function (ev) {
+    if (ev.touches && ev.touches[0]) return ev.touches[0].clientX;
+    if (ev.changedTouches && ev.changedTouches[0]) return ev.changedTouches[0].clientX;
+    return ev.clientX || 0;
+  };
+  const salto = function () {
+    const pista = caja.firstElementChild;
+    if (!pista || !pista.children.length) return 0;
+    const mitad = Math.floor(pista.children.length / 2);
+    if (mitad < 1) return 0;
+    const w = pista.children[0].getBoundingClientRect().width;
+    const hueco = parseFloat(getComputedStyle(pista).columnGap || getComputedStyle(pista).gap) || 0;
+    return mitad * (w + hueco);
+  };
+  const envolver = function () {
+    const s = salto();
+    if (s <= 0) return;
+    if (caja.scrollLeft >= s) caja.scrollLeft -= s;
+    else if (caja.scrollLeft < 0) caja.scrollLeft += s;
+  };
+  const bajar = function (ev) {
+    presionado = true;
+    scrollIni = caja.scrollLeft;
+    xIni = coord(ev);
+  };
+  const subir = function (ev) {
+    if (!presionado) return;
+    presionado = false;
+    const xFin = coord(ev);
+    const movido = caja.scrollLeft - scrollIni;
+    if (Math.abs(movido) > 6) estado.carruselDir = movido > 0 ? 1 : -1;
+    else if (Math.abs(xFin - xIni) > 18) estado.carruselDir = (xFin - xIni) < 0 ? 1 : -1;
+    pausaHasta = performance.now() + 160;
+  };
+  caja.ontouchstart = bajar;
+  caja.ontouchend = subir;
+  caja.ontouchcancel = subir;
+  caja.onpointerdown = function (ev) { if (ev.pointerType === 'mouse') bajar(ev); };
+  caja.onpointerup = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
+  caja.onpointercancel = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
+  caja.onwheel = function (ev) {
+    if (Math.abs(ev.deltaX) > 2) estado.carruselDir = ev.deltaX > 0 ? 1 : -1;
+    pausaHasta = performance.now() + 180;
+  };
+  caja.onscroll = envolver;
+  let ultimo = performance.now();
+  const paso = function () {
+    estado.carruselRaf = requestAnimationFrame(paso);
+    const ahora = performance.now();
+    const dt = Math.min(80, ahora - ultimo);
+    ultimo = ahora;
+    if (presionado || ahora < pausaHasta) return;
+    if (document.hidden || !caja.isConnected || caja.hidden) return;
+    if (salto() <= 0) return;
+    caja.scrollLeft += (estado.carruselDir || 1) * AUTO * (dt / 1000);
+    envolver();
+  };
+  if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
+  estado.carruselRaf = requestAnimationFrame(paso);
 }
 
 function verCategoriaSeccion(seccion, cat) {
