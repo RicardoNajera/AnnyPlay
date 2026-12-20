@@ -154,6 +154,43 @@ const SUGERENCIAS_BUSQUEDA = [
   { icono: '🚀', texto: 'Ciencia ficción', consulta: 'Películas de ciencia ficción modernas' }
 ];
 
+const PLATAFORMAS_POPULARES = [
+  'netflix', 'disney', 'prime video', 'max', 'hbo', 'paramount', 'apple tv', 'star+',
+  'star plus', 'crunchyroll', 'vix', 'peacock', 'hulu', 'pluto', 'plex', 'tubi',
+  'claro video', 'movistar', 'filmin', 'canal+'
+];
+
+const COLORES_PLATAFORMA = [
+  ['netflix', '#e50914'],
+  ['disney', '#0f3fd6'],
+  ['prime video', '#00a8e1'],
+  ['max', '#5b2be0'],
+  ['hbo', '#7b2bf9'],
+  ['paramount', '#0064ff'],
+  ['apple tv', '#48484a'],
+  ['star+', '#e0245e'],
+  ['star plus', '#e0245e'],
+  ['crunchyroll', '#f47521'],
+  ['vix', '#ff5a1f'],
+  ['peacock', '#6f2c91'],
+  ['hulu', '#1ce783'],
+  ['pluto', '#d4b900'],
+  ['plex', '#e5a00d'],
+  ['tubi', '#fa382f'],
+  ['claro video', '#e30613'],
+  ['movistar', '#019df4'],
+  ['filmin', '#00b3a4'],
+  ['canal+', '#1a1a1a']
+];
+
+function colorPlataforma(nombre) {
+  const n = norm(nombre);
+  for (let i = 0; i < COLORES_PLATAFORMA.length; i++) {
+    if (n.indexOf(COLORES_PLATAFORMA[i][0]) >= 0) return COLORES_PLATAFORMA[i][1];
+  }
+  return '#38bdf8';
+}
+
 let indiceFrase = 0;
 let posFrase = 0;
 let borrandoFrase = false;
@@ -663,6 +700,7 @@ function tmdbBuscar(titulo, anio) {
       generos: (d.genres || []).map(function (g) { return g.name; }).join(' · '),
       reparto: [],
       plataformas: [],
+      plataforma: null,
       imagenes: [],
       trailer: '',
       trailerNombre: ''
@@ -703,10 +741,36 @@ function tmdbBuscar(titulo, anio) {
           vistos[p.provider_name] = 1;
           info.plataformas.push({
             nombre: p.provider_name,
-            logo: p.logo_path ? TMDB_IMG_CHICO + p.logo_path : ''
+            logo: p.logo_path ? TMDB_IMG_CHICO + p.logo_path : '',
+            tipo: tp
           });
         });
       });
+      const enStreaming = info.plataformas.filter(function (p) {
+        return p.tipo === 'flatrate' || p.tipo === 'free' || p.tipo === 'ads';
+      });
+      const base = enStreaming.length ? enStreaming : info.plataformas;
+      let mejor = null;
+      let mejorPunt = -9999;
+      base.forEach(function (p, i) {
+        const n = norm(p.nombre);
+        let r = -1;
+        for (let k = 0; k < PLATAFORMAS_POPULARES.length; k++) {
+          if (n.indexOf(PLATAFORMAS_POPULARES[k]) >= 0) { r = k; break; }
+        }
+        let punt = (r < 0 ? 60 : r * 5);
+        if (p.tipo === 'flatrate') punt -= 15;
+        else if (p.tipo === 'free' || p.tipo === 'ads') punt -= 6;
+        punt += i * 0.05;
+        if (punt < mejorPunt || mejorPunt === -9999) { mejorPunt = punt; mejor = p; }
+      });
+      if (mejor) {
+        info.plataforma = {
+          nombre: mejor.nombre,
+          logo: mejor.logo,
+          color: colorPlataforma(mejor.nombre)
+        };
+      }
     }
     ((d.images && d.images.backdrops) || []).slice(0, 8).forEach(function (b) {
       info.imagenes.push(TMDB_IMG + b.file_path);
@@ -741,9 +805,22 @@ function pintarTmdb(info) {
       '</button>';
   }
 
-  if (info.plataformas.length) {
-    html += '<div><p class="tmdb-titulo">Plataformas</p><div class="plats">' +
-      info.plataformas.map(function (p) {
+  if (info.plataforma) {
+    html += '<div class="plat-hero" style="--pc:' + escapar(info.plataforma.color) + '">' +
+      '<span class="plat-hero-tag">MÁS POPULAR EN</span>' +
+      '<span class="plat-hero-info">' +
+      (info.plataforma.logo ? '<img class="plat-hero-logo" src="' + escapar(info.plataforma.logo) + '" alt="">' : '') +
+      '<span class="plat-hero-nombre">' + escapar(info.plataforma.nombre) + '</span>' +
+      '</span>' +
+      '</div>';
+  }
+
+  const otrasPlats = info.plataformas.filter(function (p) {
+    return !info.plataforma || p.nombre !== info.plataforma.nombre;
+  });
+  if (otrasPlats.length) {
+    html += '<div><p class="tmdb-titulo">' + (info.plataforma ? 'También en' : 'Plataformas') + '</p><div class="plats">' +
+      otrasPlats.map(function (p) {
         return '<span class="plat">' + (p.logo ? '<img src="' + escapar(p.logo) + '" alt="">' : '') + escapar(p.nombre) + '</span>';
       }).join('') + '</div></div>';
   }
