@@ -194,6 +194,7 @@
       cerrarOverlay();
       activarLatido();
       avisarPerfil();
+      conectarEventos();
       maybeMostrarIntro();
     }).catch(function (err) { msg.textContent = (err && err.message) || 'No se pudo entrar'; });
   }
@@ -216,6 +217,7 @@
       cerrarOverlay();
       activarLatido();
       avisarPerfil();
+      conectarEventos();
       maybeMostrarIntro();
     }).catch(function (err) {
       $('#cuentaMsg').textContent = (err && err.message) || 'No se pudo seleccionar';
@@ -284,6 +286,21 @@
     try { window.dispatchEvent(new CustomEvent('annyplay:perfil')); } catch (e) {}
   }
 
+  let fuenteEventos = null;
+  function cerrarEventos() {
+    if (fuenteEventos) { try { fuenteEventos.close(); } catch (e) {} fuenteEventos = null; }
+  }
+  function conectarEventos() {
+    cerrarEventos();
+    if (!sesion || !sesion.token || !sesion.perfil || !window.EventSource) return;
+    try {
+      fuenteEventos = new EventSource(API + '/eventos?token=' + encodeURIComponent(sesion.token));
+      fuenteEventos.addEventListener('cambio', function (ev) {
+        try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: ev.data || '' })); } catch (e) {}
+      });
+    } catch (e) { fuenteEventos = null; }
+  }
+
   function obtenerContinuar() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null });
     return api('/listas', 'GET', null, { token: sesion.token });
@@ -344,6 +361,7 @@
     sesion = null;
     guardar();
     if (latido) { clearInterval(latido); latido = null; }
+    cerrarEventos();
     avisarPerfil();
     try { if (typeof window.cerrarPlayer === 'function') window.cerrarPlayer(); } catch (e) {}
     try {
@@ -429,6 +447,7 @@
     sesion = null;
     guardar();
     if (latido) { clearInterval(latido); latido = null; }
+    cerrarEventos();
     if (tok) api('/cuenta/salir', 'POST', { token: tok }).catch(function () {});
     const sh = $('#perfilSheet'); if (sh) sh.hidden = true;
     mostrarOverlay('entrar');
@@ -734,7 +753,7 @@
     const introSaltar = $('#introSaltar'); if (introSaltar) introSaltar.addEventListener('click', function () { cerrarIntro(false); });
     if (sesion && sesion.token && sesion.perfil) {
       latidoUnaVez().then(function (res) {
-        if (res === 'ok') { activarLatido(); maybeMostrarIntro(); }
+        if (res === 'ok') { activarLatido(); conectarEventos(); maybeMostrarIntro(); }
         else if (res === 'error') mostrarOverlay('entrar');
       });
     } else {

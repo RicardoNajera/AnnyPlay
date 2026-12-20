@@ -2897,12 +2897,25 @@ function iniciar() {
   pintarContinuar();
   pintarGuardados();
   window.addEventListener('annyplay:perfil', function () { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); });
+  let refrescoPendiente = null;
+  window.addEventListener('annyplay:cambio', function (ev) {
+    if (refrescoPendiente) return;
+    refrescoPendiente = requestAnimationFrame(function () {
+      refrescoPendiente = null;
+      const tipo = String((ev && ev.detail) || '');
+      if (tipo.indexOf('viendo') === 0 || tipo === 'historial_eliminado') pintarContinuar();
+      else if (tipo === 'recomendado' || tipo === 'recomendada_quitar') pintarRecomendadas();
+      else if (tipo === 'ver_despues' || tipo === 'favorito') pintarGuardados();
+      else if (tipo === 'me_gusta' || tipo === 'no_me_gusta') { pintarGuardados(); }
+      else { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); }
+    });
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) reportarFinal('cierre');
     else { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); }
   });
   window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
-  setInterval(function () { if (!document.hidden) { pintarRecomendadas(); pintarGuardados(); } }, 20000);
+  setInterval(function () { if (!document.hidden) { pintarRecomendadas(); pintarGuardados(); } }, 60000);
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();

@@ -1,4 +1,4 @@
-const CACHE = 'annyplay-v87';
+const CACHE = 'annyplay-v88';
 const ARCHIVOS = ['./', './index.html', './css/app.css', './js/app.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', function (e) {
@@ -16,6 +16,7 @@ self.addEventListener('fetch', function (e) {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (url.pathname.indexOf('/eventos') >= 0 || (req.headers.get('accept') || '').indexOf('text/event-stream') >= 0) return;
   e.respondWith(fetch(req, { cache: 'no-store' }).then(function (res) {
     const copia = res.clone();
     caches.open(CACHE).then(function (c) { c.put(req, copia); }).catch(function () {});
