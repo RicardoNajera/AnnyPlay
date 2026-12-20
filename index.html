@@ -10,7 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="css/app.css?v=43">
+<link rel="stylesheet" href="css/app.css?v=44">
 </head>
 <body>
 <button class="instalar" id="btnInstalar" type="button" hidden>Instalar AnnyPlay</button>
@@ -140,9 +140,12 @@
   <div class="cuenta-box">
     <div class="cuenta-logo">Anny<span>Play</span></div>
     <div id="cuentaEntrar">
+      <input id="cuentaUrl" type="url" placeholder="Pega la URL M3U (tu llave)" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button class="cuenta-btn" id="cuentaEntrarBtn" type="button">Entrar con URL</button>
+      <p class="cuenta-titulo">o con usuario y contraseña</p>
       <input id="cuentaUsuario" type="text" placeholder="Usuario" autocomplete="username" autocapitalize="none" spellcheck="false">
       <input id="cuentaClave" type="password" placeholder="Contraseña" autocomplete="current-password">
-      <button class="cuenta-btn" id="cuentaEntrarBtn" type="button">Entrar</button>
+      <button class="cuenta-btn cuenta-btn-2" id="cuentaUsuarioBtn" type="button">Entrar con usuario</button>
       <button class="cuenta-link" id="cuentaCrearBtn" type="button">Crear cuenta nueva</button>
       <p class="cuenta-msg" id="cuentaMsg"></p>
     </div>
@@ -180,6 +183,6 @@
 <script src="https://cdn.jsdelivr.net/npm/mpegts.js@1.7.3/dist/mpegts.js"></script>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script src="js/app.js?v=56"></script>
-<script src="js/cuenta.js?v=2"></script>
+<script src="js/cuenta.js?v=3"></script>
 </body>
 </html>

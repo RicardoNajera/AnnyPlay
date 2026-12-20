@@ -188,6 +188,8 @@ main{min-height:calc(100vh - 62px)}
 #cuentaEntrar[hidden],#cuentaPerfiles[hidden]{display:none}
 .cuenta-btn{height:46px;border-radius:12px;border:0;background:linear-gradient(180deg,#7dd3fc,#0ea5e9);color:#06121c;font:inherit;font-weight:800;font-size:.95rem}
 .cuenta-btn:active{transform:scale(.97)}
+.cuenta-btn-2{background:linear-gradient(180deg,#334155,#1e293b);color:#dbe6f5;border:1px solid #334155}
+.cuenta-box .cuenta-titulo{margin:6px 0 0;font-size:.72rem;color:#7d8ba3;font-weight:600;text-transform:none;letter-spacing:0}
 .cuenta-link{background:none;border:0;color:#8ba1bb;font:inherit;font-size:.8rem;padding:6px;font-weight:700}
 .cuenta-link:active{color:#38bdf8}
 .cuenta-msg{margin:0;font-size:.76rem;color:#fca5a5;min-height:1em;text-align:center}

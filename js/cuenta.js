@@ -73,6 +73,23 @@
     });
   }
 
+  function entrarUrl() {
+    const url = ($('#cuentaUrl').value || '').trim();
+    const msg = $('#cuentaMsg');
+    if (url.length < 12) { msg.textContent = 'Pega la URL M3U completa'; return; }
+    msg.textContent = 'Validando URL…';
+    api('/cuenta/m3u', 'POST', { url: url, dispositivo: dispositivoId() }).then(function (d) {
+      try { localStorage.setItem('annyplay.m3u', url); } catch (e) {}
+      sesion = { token: d.token, perfil: null, max_dispositivos: d.max_dispositivos };
+      perfilesCache = d.perfiles || [];
+      guardar();
+      msg.textContent = '';
+      if (perfilesCache.length === 1) { elegirPerfil(perfilesCache[0]); return; }
+      pintarPerfiles(perfilesCache, $('#cuentaPerfilesLista'), elegirPerfil, false);
+      mostrarOverlay('perfiles');
+    }).catch(function (err) { msg.textContent = (err && err.message) || 'URL M3U no válida'; });
+  }
+
   function entrar() {
     const usuario = ($('#cuentaUsuario').value || '').trim();
     const clave = $('#cuentaClave').value || '';
@@ -281,7 +298,15 @@
       if (!sesion) mostrarOverlay('entrar');
       else abrirPerfil();
     });
-    const bEntrar = $('#cuentaEntrarBtn'); if (bEntrar) bEntrar.addEventListener('click', entrar);
+    const bEntrar = $('#cuentaEntrarBtn'); if (bEntrar) bEntrar.addEventListener('click', entrarUrl);
+    const bUsuario = $('#cuentaUsuarioBtn'); if (bUsuario) bUsuario.addEventListener('click', entrar);
+    const urlInput = $('#cuentaUrl');
+    if (urlInput) {
+      try { urlInput.value = localStorage.getItem('annyplay.m3u') || ''; } catch (e) {}
+      urlInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); entrarUrl(); }
+      });
+    }
     const bCrear = $('#cuentaCrearBtn'); if (bCrear) bCrear.addEventListener('click', crearCuenta);
     const bVolver = $('#cuentaVolver'); if (bVolver) bVolver.addEventListener('click', function () { mostrarOverlay('entrar'); });
     const claveInput = $('#cuentaClave');
