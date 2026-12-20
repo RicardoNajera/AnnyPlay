@@ -343,86 +343,126 @@ function verCategoriasSeccion(seccion) {
 }
 
 function iniciarCarrusel(caja) {
-  if (!caja) return;
-  estado.carruselDir = 1;
+  const pista = caja.firstElementChild;
+  if (!pista) return;
+  estado.carruselDir = -1;
   const AUTO = 12;
-  let presionado = false;
-  let scrollIni = 0;
-  let xIni = 0;
+  const FRENADO = 320;
+  let offset = 0;
+  let vel = -AUTO;
+  let arrastrando = false;
+  let movido = false;
+  let eje = '';
+  let x0 = 0;
+  let y0 = 0;
+  let off0 = 0;
+  let t0 = 0;
+  let velUsuario = 0;
   let pausaHasta = 0;
-  let posAcum = caja.scrollLeft || 0;
-  let programando = false;
-  const coord = function (ev) {
-    if (ev.touches && ev.touches[0]) return ev.touches[0].clientX;
-    if (ev.changedTouches && ev.changedTouches[0]) return ev.changedTouches[0].clientX;
-    return ev.clientX || 0;
-  };
+  let ultimo = performance.now();
   const salto = function () {
-    const pista = caja.firstElementChild;
-    if (!pista || !pista.children.length) return 0;
     const mitad = Math.floor(pista.children.length / 2);
     if (mitad < 1) return 0;
     const w = pista.children[0].getBoundingClientRect().width;
     const hueco = parseFloat(getComputedStyle(pista).columnGap || getComputedStyle(pista).gap) || 0;
     return mitad * (w + hueco);
   };
-  const envolver = function () {
+  const normalizar = function () {
     const s = salto();
-    if (s <= 0) return 0;
-    if (caja.scrollLeft >= s) { caja.scrollLeft -= s; posAcum = caja.scrollLeft; return s; }
-    if (caja.scrollLeft < 0) { caja.scrollLeft += s; posAcum = caja.scrollLeft; return s; }
-    return 0;
+    if (s <= 0) return;
+    while (offset <= -s) offset += s;
+    while (offset > 0) offset -= s;
+  };
+  const pintar = function () {
+    normalizar();
+    pista.style.transform = 'translate3d(' + offset.toFixed(3) + 'px,0,0)';
   };
   const bajar = function (ev) {
-    presionado = true;
-    scrollIni = caja.scrollLeft;
-    xIni = coord(ev);
-    posAcum = caja.scrollLeft;
+    arrastrando = true;
+    movido = false;
+    eje = '';
+    x0 = ev.clientX;
+    y0 = ev.clientY;
+    off0 = offset;
+    t0 = performance.now();
+    velUsuario = 0;
+    try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
   };
-  const subir = function (ev) {
-    if (!presionado) return;
-    presionado = false;
-    const xFin = coord(ev);
-    const movido = caja.scrollLeft - scrollIni;
-    if (Math.abs(movido) > 6) estado.carruselDir = movido > 0 ? 1 : -1;
-    else if (Math.abs(xFin - xIni) > 18) estado.carruselDir = (xFin - xIni) < 0 ? 1 : -1;
-    posAcum = caja.scrollLeft;
-    pausaHasta = performance.now() + 160;
+  const mover = function (ev) {
+    if (!arrastrando) return;
+    const dx = ev.clientX - x0;
+    const dy = ev.clientY - y0;
+    if (!eje) {
+      if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+      eje = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (eje === 'y') {
+        arrastrando = false;
+        try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
+        return;
+      }
+    }
+    if (eje !== 'x') return;
+    if (ev.cancelable) ev.preventDefault();
+    movido = true;
+    const ahora = performance.now();
+    const dt = Math.max(1, ahora - t0);
+    const nuevo = off0 + dx;
+    velUsuario = ((nuevo - offset) / dt) * 1000;
+    offset = nuevo;
+    t0 = ahora;
+    pintar();
   };
-  caja.ontouchstart = bajar;
-  caja.ontouchend = subir;
-  caja.ontouchcancel = subir;
-  caja.onpointerdown = function (ev) { if (ev.pointerType === 'mouse') bajar(ev); };
-  caja.onpointerup = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
-  caja.onpointercancel = function (ev) { if (ev.pointerType === 'mouse') subir(ev); };
+  const soltar = function (ev) {
+    if (!arrastrando) return;
+    arrastrando = false;
+    try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
+    if (eje !== 'x') { movido = false; return; }
+    if (Math.abs(velUsuario) > 12) {
+      estado.carruselDir = velUsuario < 0 ? -1 : 1;
+      vel = Math.max(-900, Math.min(900, velUsuario));
+    } else {
+      vel = estado.carruselDir * AUTO;
+    }
+    pausaHasta = performance.now() + 60;
+  };
+  if (estado.carruselClickFn) caja.removeEventListener('click', estado.carruselClickFn, true);
+  estado.carruselClickFn = function (ev) {
+    if (movido) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      movido = false;
+    }
+  };
+  caja.addEventListener('click', estado.carruselClickFn, true);
+  caja.onpointerdown = bajar;
+  caja.onpointermove = mover;
+  caja.onpointerup = soltar;
+  caja.onpointercancel = soltar;
   caja.onwheel = function (ev) {
-    if (Math.abs(ev.deltaX) > 2) estado.carruselDir = ev.deltaX > 0 ? 1 : -1;
-    pausaHasta = performance.now() + 180;
+    if (Math.abs(ev.deltaX) > 2) {
+      estado.carruselDir = ev.deltaX > 0 ? -1 : 1;
+      offset -= ev.deltaX;
+      vel = estado.carruselDir * AUTO;
+      pintar();
+    }
   };
-  caja.onscroll = function () {
-    if (programando) { programando = false; return; }
-    envolver();
-    posAcum = caja.scrollLeft;
-  };
-  let ultimo = performance.now();
   const paso = function () {
     estado.carruselRaf = requestAnimationFrame(paso);
     const ahora = performance.now();
     const dt = Math.min(80, ahora - ultimo);
     ultimo = ahora;
-    if (presionado || ahora < pausaHasta) return;
     if (document.hidden || !caja.isConnected || caja.hidden) return;
-    const s = salto();
-    if (s <= 0) return;
-    posAcum += (estado.carruselDir || 1) * AUTO * (dt / 1000);
-    if (posAcum >= s) posAcum -= s;
-    else if (posAcum < 0) posAcum += s;
-    const antes = caja.scrollLeft;
-    programando = true;
-    caja.scrollLeft = posAcum;
-    if (caja.scrollLeft === antes) programando = false;
+    if (arrastrando) { pintar(); return; }
+    if (ahora < pausaHasta) { pintar(); return; }
+    const objetivo = estado.carruselDir * AUTO;
+    const k = Math.min(1, dt / FRENADO);
+    vel += (objetivo - vel) * k;
+    if (Math.abs(vel - objetivo) < 0.2) vel = objetivo;
+    offset += (vel * dt) / 1000;
+    pintar();
   };
   if (estado.carruselRaf) cancelAnimationFrame(estado.carruselRaf);
+  pintar();
   estado.carruselRaf = requestAnimationFrame(paso);
 }
 
