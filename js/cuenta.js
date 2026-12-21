@@ -286,9 +286,24 @@
     try { window.dispatchEvent(new CustomEvent('annyplay:perfil')); } catch (e) {}
   }
 
+  let cacheListas = null;
+  let cacheListasTs = 0;
+  function invalidarListas() { cacheListas = null; cacheListasTs = 0; }
+  function listasCompartidas() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null, listas: {} });
+    const ahora = Date.now();
+    if (cacheListas && (ahora - cacheListasTs) < 800) return Promise.resolve(cacheListas);
+    return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+      cacheListas = d;
+      cacheListasTs = Date.now();
+      return d;
+    });
+  }
+
   let fuenteEventos = null;
   function cerrarEventos() {
     if (fuenteEventos) { try { fuenteEventos.close(); } catch (e) {} fuenteEventos = null; }
+    invalidarListas();
   }
   function conectarEventos() {
     cerrarEventos();
@@ -302,8 +317,7 @@
   }
 
   function obtenerContinuar() {
-    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null });
-    return api('/listas', 'GET', null, { token: sesion.token });
+    return listasCompartidas();
   }
 
   function recomendar(item) {
@@ -319,17 +333,23 @@
   }
 
   function obtenerGuardados() {
-    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve([]);
-    return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+    return listasCompartidas().then(function (d) {
       return (((d && d.listas) || {}).ver_despues) || [];
     });
   }
 
   function toggleLista(item, lista) {
     if (!sesion || !sesion.token) return Promise.reject();
+    invalidarListas();
     return api('/lista', 'POST', {
       token: sesion.token, lista: lista, url: item.url, titulo: item.titulo || '',
       caratula: item.caratula || '', tipo: item.tipo || 'pelicula', accion: 'toggle'
+    }).then(function (r) {
+      invalidarListas();
+      return r;
+    }, function (err) {
+      invalidarListas();
+      throw err;
     });
   }
 
@@ -346,7 +366,8 @@
 
   function eliminarHistorial(url) {
     if (!sesion || !sesion.token) return Promise.reject();
-    return api('/historial/eliminar', 'POST', { token: sesion.token, url: url });
+    invalidarListas();
+    return api('/historial/eliminar', 'POST', { token: sesion.token, url: url }).then(function (r) { invalidarListas(); return r; });
   }
 
   let ultimoModoExp = 'dueno';
@@ -420,6 +441,7 @@
 
   function reportar(meta) {
     if (!sesion || !sesion.token || !sesion.perfil || !meta) return;
+    invalidarListas();
     const extra = meta.keepalive ? { keepalive: true } : undefined;
     api('/historial', 'POST', {
       token: sesion.token, tipo: meta.tipo || 'pelicula', titulo: meta.titulo || '', url: meta.url || '',

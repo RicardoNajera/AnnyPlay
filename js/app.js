@@ -610,13 +610,18 @@ let GUARDADOS_URLS = {};
 function alternarGuardadoItem(it, tipo, btn) {
   if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
   const url = it.stream_url || it.url;
+  if (!url) return;
   const meta = { url: url, titulo: it.titulo || '', caratula: it.caratula || '', tipo: tipo };
+  if (btn) btn.classList.toggle('on');
   window.ApCuenta.toggleLista(meta, 'ver_despues').then(function (r) {
     const act = !!(r && r.activo);
     if (act) GUARDADOS_URLS[url] = true; else delete GUARDADOS_URLS[url];
     if (btn) btn.classList.toggle('on', act);
     pintarGuardados();
-  }).catch(function () {});
+    pintarContinuar();
+  }).catch(function () {
+    if (btn) btn.classList.toggle('on');
+  });
 }
 
 function resolverUrlBusqueda(item) {
@@ -2685,6 +2690,8 @@ function pintarContinuar() {
   const pista = $('#contPista');
   if (!fila || !pista) return;
   if (!window.ApCuenta || !window.ApCuenta.continuar) { fila.hidden = true; return; }
+  const cabCont = $('#catCabecera');
+  if (cabCont && !cabCont.hidden) { if (!fila.hidden) fila.hidden = true; return; }
   const seccionPedida = estado.seccionActual || 'tv';
   window.ApCuenta.continuar().then(function (d) {
     if (seccionPedida !== estado.seccionActual) { pintarContinuar(); return; }
@@ -2760,6 +2767,8 @@ function pintarRecomendadas() {
   const pista = $('#recPista');
   if (!fila || !pista) return;
   if (!window.ApCuenta || !window.ApCuenta.recomendadas) { fila.hidden = true; return; }
+  const cabRec = $('#catCabecera');
+  if (cabRec && !cabRec.hidden) { if (!fila.hidden) fila.hidden = true; return; }
   const sec = estado.seccionActual || 'tv';
   const permitidos = tiposDeSeccionGeneral(sec);
   window.ApCuenta.recomendadas().then(function (d) {
@@ -2821,6 +2830,8 @@ function pintarGuardados() {
   const pista = $('#guardPista');
   if (!fila || !pista) return;
   if (!window.ApCuenta || !window.ApCuenta.guardados) { fila.hidden = true; return; }
+  const cabGuard = $('#catCabecera');
+  if (cabGuard && !cabGuard.hidden) { if (!fila.hidden) fila.hidden = true; return; }
   const sec = estado.seccionActual || 'tv';
   const permitidos = tiposDeSeccionGeneral(sec);
   window.ApCuenta.guardados().then(function (lista) {
