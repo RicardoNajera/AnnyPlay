@@ -768,7 +768,7 @@ function cargarMasPaquete() {
     const esTvLista = p.seccion === 'tv';
     if (lista.length) {
       try {
-        if (PAQ_CACHE.size > 40) PAQ_CACHE.clear();
+        if (PAQ_CACHE.size > 260) PAQ_CACHE.clear();
         const clave = p.clave || (p.seccion + '|' + p.categoria);
         const cache = PAQ_CACHE.get(clave) || { items: [], total: 0, hay_mas: true };
         lista.forEach(function (it) { cache.items.push(it); });
@@ -791,8 +791,8 @@ function cargarMasPaquete() {
 
 const ICO_ACC = {
   favorito: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 3.5h12v17l-6-4.2-6 4.2z"/></svg>',
-  me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.4A4.1 4.1 0 0 1 12 8a4.1 4.1 0 0 1 7 2.6C19 15.6 12 20 12 20z"/></svg>',
-  no_me_gusta: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M7 4h10l2 9h-4l-1 7-6-7H7z"/></svg>',
+  me_gusta: '<svg viewBox="0 0 16 16" fill="none"><path d="M7 0L5 5V14H14L16 8V5H10V2C10 0.895431 9.10457 0 8 0H7Z" fill="currentColor"/><path d="M3 5H0V14H3V5Z" fill="currentColor"/></svg>',
+  no_me_gusta: '<svg viewBox="0 0 16 16" fill="none"><path d="M7 16L5 11V2H14L16 8V11H10V14C10 15.1046 9.10457 16 8 16H7Z" fill="currentColor"/><path d="M3 11H0V2H3V11Z" fill="currentColor"/></svg>',
   ver_despues: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
   eliminar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/></svg>',
   compartir: ICO.compartir
@@ -2887,6 +2887,40 @@ function pintarGuardados() {
   }).catch(function () { fila.hidden = true; });
 }
 
+function precargarVistas() {
+  seccionesPaquete().then(function (d) {
+    const tareas = [];
+    (d.secciones || []).forEach(function (sec) {
+      (sec.categorias || []).forEach(function (cat) {
+        const clave = sec.seccion + '|' + cat.id;
+        if (!PAQ_CACHE.has(clave)) tareas.push({ seccion: sec.seccion, cat: cat, clave: clave });
+      });
+    });
+    const LIMITE = 140;
+    let i = 0;
+    const programar = function () {
+      if (i >= tareas.length || i >= LIMITE) return;
+      if (window.requestIdleCallback) window.requestIdleCallback(siguiente, { timeout: 900 });
+      else setTimeout(siguiente, 80);
+    };
+    const siguiente = function () {
+      if (i >= tareas.length || i >= LIMITE) return;
+      const t = tareas[i++];
+      if (PAQ_CACHE.has(t.clave)) { programar(); return; }
+      fetch(API + '/paquete/items/' + encodeURIComponent(t.seccion) + '/' + encodeURIComponent(t.cat.id) + '?desde=0&limite=150', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (dd) {
+          const items = (dd && dd.items) || [];
+          if (items.length && !PAQ_CACHE.has(t.clave)) {
+            if (PAQ_CACHE.size > 260) PAQ_CACHE.clear();
+            PAQ_CACHE.set(t.clave, { items: items, total: Number(dd.total || items.length), hay_mas: !!dd.hay_mas });
+          }
+        }).catch(function () {}).then(programar);
+    };
+    setTimeout(programar, 1400);
+  }).catch(function () {});
+}
+
 function iniciar() {
   pintarTabs();
   pintarFiltros();
@@ -2933,6 +2967,7 @@ function iniciar() {
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();
+  setTimeout(precargarVistas, 900);
   ajustarEscalaHorizontal();
   window.addEventListener('resize', ajustarEscalaHorizontal);
   window.addEventListener('orientationchange', function () { setTimeout(ajustarEscalaHorizontal, 120); });
@@ -3016,6 +3051,10 @@ function iniciar() {
   $('#cineCerrar').innerHTML = ICO.cerrar;
   const plCompartirIcono = $('#plCompartir');
   if (plCompartirIcono) plCompartirIcono.innerHTML = ICO.compartir;
+  const plLikeIcono = $('#plLike');
+  if (plLikeIcono) plLikeIcono.innerHTML = ICO_ACC.me_gusta;
+  const plDislikeIcono = $('#plDislike');
+  if (plDislikeIcono) plDislikeIcono.innerHTML = ICO_ACC.no_me_gusta;
   $('#plPantalla').innerHTML = ICO.ampliar;
   $('#cerrarPlayer').innerHTML = ICO.cerrar;
   $('#cerrarDetalle').innerHTML = ICO.cerrar;
