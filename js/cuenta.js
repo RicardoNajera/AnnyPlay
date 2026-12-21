@@ -288,21 +288,34 @@
 
   let cacheListas = null;
   let cacheListasTs = 0;
+  let ultimaRev = 0;
   function invalidarListas() { cacheListas = null; cacheListasTs = 0; }
-  function listasCompartidas() {
+  function listasCompartidas(forzar) {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null, listas: {} });
     const ahora = Date.now();
-    if (cacheListas && (ahora - cacheListasTs) < 800) return Promise.resolve(cacheListas);
+    if (!forzar && cacheListas && (ahora - cacheListasTs) < 800) return Promise.resolve(cacheListas);
     return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
       cacheListas = d;
       cacheListasTs = Date.now();
       return d;
     });
   }
+  function sincronizar() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve();
+    return api('/sinc', 'GET', null, { token: sesion.token, rev: ultimaRev }).then(function (d) {
+      const rev = Number((d && d.rev) || 0);
+      if (ultimaRev && rev !== ultimaRev) {
+        invalidarListas();
+        try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'sync' })); } catch (e) {}
+      }
+      ultimaRev = rev;
+    }).catch(function () {});
+  }
 
   let fuenteEventos = null;
   function cerrarEventos() {
     if (fuenteEventos) { try { fuenteEventos.close(); } catch (e) {} fuenteEventos = null; }
+    ultimaRev = 0;
     invalidarListas();
   }
   function conectarEventos() {
@@ -311,8 +324,11 @@
     try {
       fuenteEventos = new EventSource(API + '/eventos?token=' + encodeURIComponent(sesion.token));
       fuenteEventos.addEventListener('cambio', function (ev) {
+        invalidarListas();
         try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: ev.data || '' })); } catch (e) {}
       });
+      ultimaRev = 0;
+      sincronizar();
     } catch (e) { fuenteEventos = null; }
   }
 
@@ -340,12 +356,23 @@
 
   function toggleLista(item, lista) {
     if (!sesion || !sesion.token) return Promise.reject();
-    invalidarListas();
     return api('/lista', 'POST', {
       token: sesion.token, lista: lista, url: item.url, titulo: item.titulo || '',
       caratula: item.caratula || '', tipo: item.tipo || 'pelicula', accion: 'toggle'
     }).then(function (r) {
-      invalidarListas();
+      if (r && r.estados && cacheListas && cacheListas.listas) {
+        const arr = cacheListas.listas[lista] || (cacheListas.listas[lista] = []);
+        const i = arr.findIndex(function (x) { return x.url === item.url; });
+        if (r.activo && i < 0) {
+          arr.unshift({ url: item.url, tipo: item.tipo || 'pelicula', titulo: item.titulo || '', caratula: item.caratula || '' });
+        } else if (!r.activo && i >= 0) {
+          arr.splice(i, 1);
+        }
+        cacheListasTs = Date.now();
+      } else {
+        invalidarListas();
+      }
+      try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: lista })); } catch (e) {}
       return r;
     }, function (err) {
       invalidarListas();
@@ -462,6 +489,7 @@
     recomendar: recomendar,
     recomendadas: obtenerRecomendadas,
     guardados: obtenerGuardados,
+    sincronizar: sincronizar,
     revisar: function () { return latidoUnaVez(); }
   };
   function cerrarSesion() {
