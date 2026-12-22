@@ -949,7 +949,7 @@ function abrirFichaPaquete(item, sinHist) {
       return;
     }
     pintarTmdb(info);
-    if (!info.trailer) quitarCargaFicha();
+    quitarCargaFicha();
   }).catch(function () {
     if (token !== estado.fichaToken) return;
     pintarTmdb(null);
@@ -1903,7 +1903,6 @@ function pintarHeroTrailer(info) {
       if (tFallo) { clearTimeout(tFallo); tFallo = null; }
       if (tCarga) { clearTimeout(tCarga); tCarga = null; }
       marco.classList.add('listo');
-      quitarCargaFicha();
     };
     const enMensaje = function (ev) {
       if (!marco.contentWindow || ev.source !== marco.contentWindow) return;
@@ -2249,7 +2248,7 @@ function abrirFicha(res) {
   tmdbBuscar(res.titulo, res.anio).then(function (info) {
     if (token !== estado.fichaToken) return;
     pintarTmdb(info);
-    if (!info || !info.trailer) quitarCargaFicha();
+    quitarCargaFicha();
   }).catch(function () { if (token === estado.fichaToken) quitarCargaFicha(); });
 
   fetch(url).then(function (r) { return r.json(); }).then(function (datos) {
