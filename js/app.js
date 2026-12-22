@@ -627,14 +627,14 @@ function alternarGuardadoItem(it, tipo, btn) {
 }
 
 function resolverUrlBusqueda(item) {
-  if (item.stream_url || item.url) return Promise.resolve({ url: item.stream_url || item.url, tipo: item.tipo || 'pelicula', caratula: item.caratula || '', titulo: item.titulo || '' });
+  if (item.stream_url || item.url) return Promise.resolve({ url: item.stream_url || item.url, tipo: item.tipo || tipoPorCategoria(item.categoria), caratula: item.caratula || '', titulo: item.titulo || '' });
   if (!item.ruta_json) return Promise.resolve(null);
   const archivo = String(item.ruta_json).split('/').pop();
   const url = API + '/ficha/' + encodeURIComponent(item.categoria || 'peliculas') + '/' + encodeURIComponent(archivo) +
     (item.indice ? '?indice=' + item.indice : '');
   return fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (datos) {
     const norm = normalizarFicha(datos);
-    const tipoCat = String(item.categoria || '').toLowerCase().indexOf('serie') >= 0 ? 'serie' : 'pelicula';
+    const tipoCat = tipoPorCategoria(item.categoria);
     if (norm.temporadas) {
       return { url: 'serie:' + (norm.titulo || item.titulo || ''), tipo: 'serie', caratula: norm.caratula || item.caratula || '', titulo: norm.titulo || item.titulo || '' };
     }
@@ -690,7 +690,7 @@ function pintarCardsPaquete(lista, base, esTvLista) {
       const nom = document.createElement('span');
       nom.className = 'card-nombre';
       nom.textContent = titulo;
-      const tipoIt = Array.isArray(it.temporadas) ? 'serie' : ((estado.paq && estado.paq.seccion === 'series') ? 'serie' : 'pelicula');
+      const tipoIt = Array.isArray(it.temporadas) ? 'serie' : tipoDeSeccion(estado.paq && estado.paq.seccion);
       const urlG = it.stream_url || it.url || (tipoIt === 'serie' ? ('serie:' + titulo) : '');
       const guardar = document.createElement('button');
       guardar.type = 'button';
@@ -902,11 +902,11 @@ function abrirFichaPaquete(item, sinHist) {
   }
   estado.caratulaActual = item.caratula || '';
   $('#detTitulo').textContent = titulo;
-  $('#detTipo').textContent = esSerie ? 'Serie' : 'Película';
+  $('#detTipo').textContent = esSerie ? 'Serie' : etiquetaTipo(tipoDeSeccion(estado.seccionActual));
   $('#detMeta').textContent = anio || '';
   pintarAccionesFicha({
     url: esSerie ? ('serie:' + (item.id || titulo)) : (item.stream_url || ''),
-    tipo: esSerie ? 'serie' : (estado.seccionActual === 'tv' ? 'tv' : 'pelicula'),
+    tipo: esSerie ? 'serie' : tipoDeSeccion(estado.seccionActual),
     titulo: titulo,
     caratula: item.caratula || ''
   });
@@ -1482,7 +1482,7 @@ function pintarResultados(data, etiqueta) {
       if (!item) return;
       if (ev.target && ev.target.closest && ev.target.closest('.mini-guardar')) {
         const btn = ev.target.closest('.mini-guardar');
-        const tipoG = item.tipo || ((String(item.categoria || '').toLowerCase().indexOf('serie') >= 0) ? 'serie' : 'pelicula');
+        const tipoG = item.tipo || tipoPorCategoria(item.categoria);
         if (item.stream_url || item.url) {
           alternarGuardadoItem({ stream_url: item.stream_url || item.url, titulo: item.titulo, caratula: item.caratula, tipo: tipoG }, tipoG, btn);
           return;
@@ -2162,7 +2162,7 @@ function abrirFicha(res) {
     $('#detTipo').textContent = item.temporadas ? 'Serie' : 'Título';
     pintarAccionesFicha({
       url: item.url || item.temporadas ? (item.url || ('serie:' + (item.titulo || res.titulo || ''))) : '',
-      tipo: item.temporadas ? 'serie' : (estado.seccionActual === 'tv' ? 'tv' : 'pelicula'),
+      tipo: item.temporadas ? 'serie' : tipoDeSeccion(estado.seccionActual),
       titulo: item.titulo || res.titulo || '',
       caratula: item.caratula || res.caratula || ''
     });
@@ -2328,6 +2328,34 @@ function tipoReproduccion(url) {
   if (baja.indexOf('/live/') >= 0 || /\.ts(\?|$)/.test(baja) || estado.seccionActual === 'tv') return 'tv';
   if (estado.seccionActual === 'series') return 'serie';
   return 'pelicula';
+}
+
+function tipoDeSeccion(sec) {
+  const k = String(sec || '').toLowerCase();
+  if (k === 'series') return 'serie';
+  if (k === 'tv' || k === 'tv_en_vivo') return 'tv';
+  if (k === 'karaoke') return 'karaoke';
+  if (k === 'adultos') return 'adultos';
+  return 'pelicula';
+}
+
+function tipoPorCategoria(cat) {
+  const k = String(cat || '').toLowerCase();
+  if (k.indexOf('karaoke') >= 0) return 'karaoke';
+  if (k.indexOf('adulto') >= 0) return 'adultos';
+  if (k.indexOf('serie') >= 0) return 'serie';
+  if (k === 'tv' || k.indexOf('tv_') >= 0 || k.indexOf('canal') >= 0) return 'tv';
+  return 'pelicula';
+}
+
+function etiquetaTipo(t) {
+  const k = String(t || '').toLowerCase();
+  if (k === 'tv') return 'TV';
+  if (k === 'serie') return 'Serie';
+  if (k === 'karaoke') return 'Karaoke';
+  if (k === 'adultos') return 'Adultos';
+  if (k === 'pelicula') return 'Película';
+  return k ? k.charAt(0).toUpperCase() + k.slice(1) : 'Película';
 }
 
 function reportarFinal(accion) {
@@ -2926,7 +2954,7 @@ function pintarRecomendadas() {
       const card = document.createElement('div');
       card.className = 'rec-card';
       const esMio = !!it.mio;
-      const tipo = it.tipo === 'tv' ? 'TV' : (it.tipo === 'serie' ? 'Serie' : 'Película');
+      const tipo = etiquetaTipo(it.tipo);
       const abrir = document.createElement('button');
       abrir.type = 'button';
       abrir.className = 'rec-abrir';
@@ -3060,7 +3088,7 @@ function pintarGuardados() {
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
       card.className = 'rec-card';
-      const tipo = it.tipo === 'tv' ? 'TV' : (it.tipo === 'serie' ? 'Serie' : 'Película');
+      const tipo = etiquetaTipo(it.tipo);
       const abrir = document.createElement('button');
       abrir.type = 'button';
       abrir.className = 'rec-abrir';
