@@ -2779,19 +2779,24 @@ function abrirCompartirModal(item) {
   }
   const em = $('#compEmojis');
   if (em) {
-    em.innerHTML = '';
-    EMOJIS_COMP.forEach(function (e) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'comp-emoji' + (e === '👍' ? ' on' : '');
-      b.textContent = e;
-      b.addEventListener('click', function () {
-        const em = $('#compEmojis');
-        if (em) em.querySelectorAll('.comp-emoji.on').forEach(function (x) { x.classList.remove('on'); });
-        b.classList.add('on');
+    em.innerHTML = '<div class="comp-cargando">Cargando perfiles…</div>';
+    const yo = (window.ApCuenta.sesion() || {}).perfil || {};
+    window.ApCuenta.perfiles().then(function (lista) {
+      if (compartirPendiente !== item) return;
+      const otros = (lista || []).filter(function (p) { return p.id !== yo.id; });
+      em.innerHTML = '';
+      if (!otros.length) { em.innerHTML = '<div class="comp-cargando">No hay otros perfiles para compartir</div>'; return; }
+      otros.forEach(function (p) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'comp-perfil';
+        b.dataset.id = String(p.id);
+        const ini = String(p.nombre || '?').trim().charAt(0).toUpperCase();
+        b.innerHTML = '<span class="comp-avatar">' + escapar(ini) + '</span><span class="comp-nombre">' + escapar(p.nombre || '') + '</span><span class="comp-rol">' + (p.tipo === 'dueno' ? 'Principal' : 'Invitado') + '</span><span class="comp-check">✓</span>';
+        b.addEventListener('click', function () { b.classList.toggle('on'); });
+        em.appendChild(b);
       });
-      em.appendChild(b);
-    });
+    }).catch(function () { em.innerHTML = '<div class="comp-cargando">Error al cargar perfiles</div>'; });
   }
   m.hidden = false;
 }
@@ -2804,15 +2809,23 @@ function cerrarCompartirModal() {
 
 function enviarCompartirModal() {
   if (!compartirPendiente) { cerrarCompartirModal(); return; }
-  const sel = [];
-  const activo = document.querySelector('#compEmojis .comp-emoji.on');
-  sel.push(activo ? activo.textContent : '👍');
+  const destinos = [];
+  document.querySelectorAll('#compEmojis .comp-perfil.on').forEach(function (b) { destinos.push(Number(b.dataset.id)); });
   const item = compartirPendiente;
+  if (!destinos.length) {
+    const em = $('#compEmojis');
+    if (em) {
+      let aviso = em.querySelector('.comp-cargando');
+      if (!aviso) { aviso = document.createElement('div'); aviso.className = 'comp-cargando'; em.appendChild(aviso); }
+      aviso.textContent = 'Elige al menos un perfil';
+    }
+    return;
+  }
   cerrarCompartirModal();
   window.ApCuenta.recomendar({
     url: item.url, titulo: item.titulo || '', caratula: item.caratula || '',
     tipo: item.tipo === 'tv' ? 'tv' : (item.tipo === 'serie' ? 'serie' : 'pelicula'),
-    emojis: sel
+    destinos: destinos
   }).then(function () {
     if (estado.metaVideo) mostrarAvisoPlayer('Compartido con los demás ✓');
     mostrarAvisoDetalle('Compartido con los demás ✓');
@@ -2868,9 +2881,9 @@ function pintarRecomendadas() {
         '<span class="rec-art">' +
           '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
-          (it.reaccion ? '<span class="rec-mood" title="Reacción al compartir">' + escapar(it.reaccion) + '</span>' : '') +
+          (!esMio ? '<span class="rec-reac-ico" title="Reaccionar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.3 14.6c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></span>' : '') +
           '<span class="rec-tipo">' + tipo + '</span>' +
-          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? 'Enviado por ti' : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
+          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? ('Enviado a ' + escapar((it.destinos && it.destinos.length ? it.destinos.join(', ') : 'todos'))) : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
         '</span>' +
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
@@ -2903,7 +2916,7 @@ function pintarRecomendadas() {
           card.classList.add('quitando');
           setTimeout(function () { card.remove(); }, 160);
           if (window.ApCuenta && window.ApCuenta.eliminarRecomendacion) {
-            window.ApCuenta.eliminarRecomendacion(it.id).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+            window.ApCuenta.eliminarRecomendacion(it.url).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
           }
         });
         card.appendChild(quitar);
@@ -2942,11 +2955,6 @@ function pintarRecomendadas() {
       }
       let picker = null;
       if (!esMio) {
-        const addBtn = document.createElement('button');
-        addBtn.type = 'button';
-        addBtn.className = 'rec-pill rec-add';
-        addBtn.textContent = '＋';
-        addBtn.title = 'Reaccionar';
         picker = document.createElement('div');
         picker.className = 'rec-picker';
         picker.hidden = true;
@@ -2958,8 +2966,13 @@ function pintarRecomendadas() {
           eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
           picker.appendChild(eb);
         });
-        addBtn.addEventListener('click', function (ev) { ev.stopPropagation(); picker.hidden = !picker.hidden; });
-        wrapReac.appendChild(addBtn);
+        const ico = abrir.querySelector('.rec-reac-ico');
+        if (ico) {
+          ico.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            picker.hidden = !picker.hidden;
+          });
+        }
       }
       card.appendChild(wrapReac);
       if (picker) card.appendChild(picker);

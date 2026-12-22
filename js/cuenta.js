@@ -388,8 +388,15 @@
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
     return api('/recomendar', 'POST', {
       token: sesion.token, url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: item.tipo || 'pelicula',
-      emojis: item.emojis || ['👍']
+      destinos: item.destinos || [], emojis: item.emojis || ['👍']
     }).then(function (r) { invalidarRecs(); return r; });
+  }
+
+  function listarPerfiles() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve([]);
+    return api('/cuenta/perfiles', 'GET', null, { token: sesion.token }).then(function (r) {
+      return (r && r.perfiles) || [];
+    });
   }
 
   function reaccionar(id, emoji) {
@@ -401,10 +408,13 @@
     }, function (err) { invalidarRecs(); throw err; });
   }
 
-  function eliminarRecomendacion(id) {
+  function eliminarRecomendacion(idOrUrl) {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
     invalidarRecs();
-    return api('/recomendacion/eliminar', 'POST', { token: sesion.token, recomendacion_id: id }).then(function (r) {
+    const cuerpo = typeof idOrUrl === 'string'
+      ? { token: sesion.token, url: idOrUrl }
+      : { token: sesion.token, recomendacion_id: idOrUrl };
+    return api('/recomendacion/eliminar', 'POST', cuerpo).then(function (r) {
       invalidarRecs();
       return r;
     }, function (err) { invalidarRecs(); throw err; });
@@ -554,6 +564,7 @@
     eliminarHistorial: eliminarHistorial,
     continuar: obtenerContinuar,
     recomendar: recomendar,
+    perfiles: listarPerfiles,
     reaccionar: reaccionar,
     eliminarRecomendacion: eliminarRecomendacion,
     recomendadas: obtenerRecomendadas,

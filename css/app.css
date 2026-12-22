@@ -412,6 +412,19 @@ button,a,.card,.tv-canal,.cont-card,.rec-abrir,.det-acc,.cat-tile,.tv-card,.tv-c
 .comp-emoji:active{transform:scale(.9)}
 .comp-emoji.on{background:rgba(192,132,252,.22);border-color:rgba(192,132,252,.85);box-shadow:0 0 0 2px rgba(192,132,252,.22)}
 .comp-botones{display:flex;gap:10px}
+.comp-perfiles{display:flex;flex-direction:column;gap:6px;max-height:250px;overflow:auto}
+.comp-perfil{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(15,20,30,.72);color:#dbeafe;font:inherit;text-align:left;cursor:pointer;transition:background .15s,border-color .15s,transform .12s}
+.comp-perfil:active{transform:scale(.98)}
+.comp-perfil.on{background:rgba(192,132,252,.16);border-color:rgba(192,132,252,.8)}
+.comp-avatar{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#fff;background:linear-gradient(135deg,#38bdf8,#7c3aed);font-size:.82rem}
+.comp-nombre{flex:1;min-width:0;font-size:.82rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.comp-rol{font-size:.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#8fa6bf}
+.comp-check{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:.7rem;font-weight:900;border:1px solid rgba(255,255,255,.2);color:transparent}
+.comp-perfil.on .comp-check{background:#c084fc;border-color:#c084fc;color:#1a1030}
+.comp-cargando{font-size:.74rem;color:#8fa6bf;text-align:center;padding:10px 0}
+.rec-reac-ico{position:absolute;right:6px;bottom:24px;z-index:3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(8,12,18,.72);border:1px solid rgba(192,132,252,.55);color:#e9d5ff;box-shadow:0 4px 12px rgba(0,0,0,.45);backdrop-filter:blur(6px);cursor:pointer;transition:transform .14s cubic-bezier(.2,.9,.3,1.4),background .15s}
+.rec-reac-ico:active{transform:scale(.86)}
+.rec-reac-ico:hover{background:rgba(192,132,252,.28)}
 .rec-reacs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .rec-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;border:1px solid rgba(255,255,255,.14);background:rgba(12,17,27,.8);color:#dbeafe;font:inherit;font-size:.62rem;font-weight:800;cursor:pointer}
 .rec-pill b{font-weight:900;font-size:.58rem;color:#bfd4ec}
