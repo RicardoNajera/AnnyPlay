@@ -2879,6 +2879,10 @@ function abrirCompartirModal(item) {
   }
   const m = $('#compartirModal');
   if (!m) return;
+  const pl = $('#player');
+  const contenedor = document.fullscreenElement || document.webkitFullscreenElement || (pl && !pl.hidden ? pl : null);
+  if (contenedor && m.parentNode !== contenedor) contenedor.appendChild(m);
+  else if (!contenedor && m.parentNode !== document.body) document.body.appendChild(m);
   compartirPendiente = item;
   const caja = $('#compItem');
   if (caja) {
@@ -2912,7 +2916,7 @@ function abrirCompartirModal(item) {
 
 function cerrarCompartirModal() {
   const m = $('#compartirModal');
-  if (m) m.hidden = true;
+  if (m) { m.hidden = true; if (m.parentNode !== document.body) document.body.appendChild(m); }
   compartirPendiente = null;
 }
 
