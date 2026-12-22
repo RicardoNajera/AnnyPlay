@@ -2852,7 +2852,7 @@ function pintarRecomendadas() {
       return permitidos.indexOf(it.tipo) >= 0;
     });
     if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
-    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
     if (pista.dataset.firma === firma) { fila.hidden = false; return; }
     pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
@@ -2890,8 +2890,39 @@ function pintarRecomendadas() {
         }).catch(function () {});
       });
       card.appendChild(abrir);
-      card.appendChild(guardar);
-      const wrapReac = document.createElement('div');
+      if (esMio) {
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.className = 'mini-guardar rec-quitar';
+        quitar.title = 'Eliminar mi compartido';
+        quitar.textContent = '✕';
+        quitar.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (quitar.disabled) return;
+          quitar.disabled = true;
+          card.classList.add('quitando');
+          setTimeout(function () { card.remove(); }, 160);
+          if (window.ApCuenta && window.ApCuenta.eliminarRecomendacion) {
+            window.ApCuenta.eliminarRecomendacion(it.id).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+          }
+        });
+        card.appendChild(quitar);
+      } else {
+        const guardar = document.createElement('button');
+        guardar.type = 'button';
+        guardar.className = 'mini-guardar';
+        guardar.title = 'Guardar';
+        guardar.innerHTML = ICO_ACC.favorito;
+        guardar.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+          window.ApCuenta.toggleLista({ url: it.url, titulo: it.titulo, caratula: it.caratula || '', tipo: it.tipo || 'pelicula' }, 'ver_despues').then(function (r) {
+            guardar.classList.toggle('on', !!(r && r.activo));
+            pintarGuardados();
+          }).catch(function () {});
+        });
+        card.appendChild(guardar);
+      }
       wrapReac.className = 'rec-reacs';
       (it.reacciones || []).forEach(function (rx) {
         const pill = document.createElement(esMio ? 'span' : 'button');

@@ -401,6 +401,15 @@
     }, function (err) { invalidarRecs(); throw err; });
   }
 
+  function eliminarRecomendacion(id) {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
+    invalidarRecs();
+    return api('/recomendacion/eliminar', 'POST', { token: sesion.token, recomendacion_id: id }).then(function (r) {
+      invalidarRecs();
+      return r;
+    }, function (err) { invalidarRecs(); throw err; });
+  }
+
   function obtenerRecomendadas() {
     return recomendadasCacheadas();
   }
@@ -546,6 +555,7 @@
     continuar: obtenerContinuar,
     recomendar: recomendar,
     reaccionar: reaccionar,
+    eliminarRecomendacion: eliminarRecomendacion,
     recomendadas: obtenerRecomendadas,
     guardados: obtenerGuardados,
     sincronizar: sincronizar,

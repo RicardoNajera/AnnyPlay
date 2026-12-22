@@ -396,6 +396,9 @@ button,a,.card,.tv-canal,.cont-card,.rec-abrir,.det-acc,.cat-tile,.tv-card,.tv-c
 .rec-emoji{transition:transform .12s cubic-bezier(.2,.9,.3,1.5),background .15s;background:rgba(20,26,38,.7)}
 .rec-emoji:hover{transform:scale(1.22);background:rgba(192,132,252,.18)}
 .rec-pill.solo{cursor:default}
+.rec-quitar{color:#fca5a5;font-size:.72rem;font-weight:900;line-height:1;border-color:rgba(248,113,113,.45)}
+.rec-quitar:active{transform:scale(.88)}
+.rec-card.quitando{opacity:0;transform:scale(.94);transition:opacity .15s,transform .15s}
 .rec-nota{font-size:.55rem;color:#8b9bb4;font-style:italic}
 .comp-modal{position:fixed;inset:0;z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,10,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .comp-modal[hidden]{display:none}
