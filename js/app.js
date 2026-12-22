@@ -471,77 +471,71 @@ function iniciarCarrusel(caja) {
   if (!pista) return;
   if (estado.carruselRaf) { cancelAnimationFrame(estado.carruselRaf); estado.carruselRaf = null; }
   const AUTO_PX = 18;
+  let dist = 0;
+  let dur = 0;
   let movido = false;
   let arrastrando = false;
   let x0 = 0;
-  let off0 = 0;
-  let pausaTimer = null;
-  const pausar = function () {
-    caja.classList.add('carrusel-pausa');
-    if (pausaTimer) { clearTimeout(pausaTimer); pausaTimer = null; }
+  let px0 = 0;
+  const leerPx = function () {
+    let px = 0;
+    try {
+      const m = getComputedStyle(pista).transform;
+      if (m && m.indexOf('matrix3d') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[12]) || 0;
+      else if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
+    } catch (e) {}
+    return px;
   };
-  let dist = 0;
-  const reanudar = function (ms) {
-    if (pausaTimer) clearTimeout(pausaTimer);
-    pausaTimer = setTimeout(function () {
-      pausaTimer = null;
-      if (arrastrando) return;
-      const sl = caja.scrollLeft;
-      if (sl > 0 && dist > 0 && pista.classList.contains('auto')) {
-        let px = 0;
-        try {
-          const m = getComputedStyle(pista).transform;
-          if (m && m.indexOf('matrix3d') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[12]) || 0;
-          else if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
-        } catch (e) {}
-        const dur = Math.max(18, dist / AUTO_PX);
-        const p = Math.max(0, Math.min(1, (px + sl) / dist));
-        pista.style.animation = 'none';
-        void pista.offsetWidth;
-        pista.style.animation = '';
-        pista.style.animationDelay = '-' + (p / dist * dur).toFixed(3) + 's';
-        caja.scrollLeft = 0;
-      }
-      caja.classList.remove('carrusel-pausa');
-    }, ms || 1600);
+  const reanudarEn = function (px) {
+    pista.style.transform = '';
+    pista.style.animation = 'none';
+    void pista.offsetWidth;
+    pista.style.animation = '';
+    if (dist > 0 && dur > 0) pista.style.animationDelay = '-' + (Math.max(0, Math.min(1, px / dist)) * dur).toFixed(3) + 's';
   };
-  const tocar = function () { pausar(); reanudar(); };
-  caja.style.scrollBehavior = 'auto';
-  caja.addEventListener('touchstart', tocar, { passive: true });
-  caja.addEventListener('touchmove', tocar, { passive: true });
-  caja.addEventListener('touchend', tocar, { passive: true });
   caja.onpointerdown = function (ev) {
-    tocar();
-    if (ev.pointerType && ev.pointerType !== 'mouse') return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    px0 = leerPx();
+    x0 = ev.clientX;
     arrastrando = true;
     movido = false;
-    x0 = ev.clientX;
-    off0 = caja.scrollLeft;
+    pista.style.animation = 'none';
+    pista.style.transform = 'translate3d(' + (-px0).toFixed(2) + 'px,0,0)';
   };
   caja.onpointermove = function (ev) {
     if (!arrastrando) return;
     const dx = ev.clientX - x0;
-    if (Math.abs(dx) > 5) {
-      if (!movido) {
-        movido = true;
-        try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
-        caja.classList.add('arrastrando');
-      }
-      if (ev.cancelable) ev.preventDefault();
-      caja.scrollLeft = off0 - dx;
+    if (!movido && Math.abs(dx) < 5) return;
+    if (!movido) {
+      movido = true;
+      try { caja.setPointerCapture(ev.pointerId); } catch (e) {}
+      caja.classList.add('arrastrando');
     }
-    tocar();
+    if (ev.cancelable) ev.preventDefault();
+    const px = Math.max(0, Math.min(dist, px0 - dx));
+    pista.style.transform = 'translate3d(' + (-px).toFixed(2) + 'px,0,0)';
   };
   caja.onpointerup = function (ev) {
-    if (!arrastrando && !movido) return;
+    if (!arrastrando) return;
     arrastrando = false;
     caja.classList.remove('arrastrando');
     try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
-    tocar();
+    const dx = movido ? (ev.clientX - x0) : 0;
+    const px = movido ? Math.max(0, Math.min(dist, px0 - dx)) : px0;
+    if (movido) setTimeout(function () { movido = false; }, 80);
+    reanudarEn(px);
   };
-  caja.onpointercancel = caja.onpointerup;
+  caja.onpointercancel = function () {
+    if (!arrastrando) return;
+    arrastrando = false;
+    caja.classList.remove('arrastrando');
+    movido = false;
+    reanudarEn(px0);
+  };
   caja.onwheel = function (ev) {
-    if (Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) tocar();
+    if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    const px = Math.max(0, Math.min(dist, leerPx() + ev.deltaX));
+    reanudarEn(px);
   };
   if (estado.carruselClickFn) caja.removeEventListener('click', estado.carruselClickFn, true);
   estado.carruselClickFn = function (ev) {
@@ -558,15 +552,17 @@ function iniciarCarrusel(caja) {
   pista.classList.remove('auto');
   pista.style.animation = '';
   pista.style.animationDelay = '';
+  pista.style.transform = '';
   void pista.offsetWidth;
   if (dist > 8) {
+    dur = Math.max(18, dist / AUTO_PX);
     pista.style.setProperty('--carrusel-avance', dist.toFixed(2) + 'px');
-    pista.style.setProperty('--carrusel-dur', Math.max(18, dist / AUTO_PX).toFixed(2) + 's');
+    pista.style.setProperty('--carrusel-dur', dur.toFixed(2) + 's');
     pista.classList.add('auto');
   } else {
     dist = 0;
+    dur = 0;
   }
-  caja.scrollLeft = 0;
   caja.classList.remove('carrusel-pausa');
 }
 
