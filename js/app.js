@@ -481,9 +481,29 @@ function iniciarCarrusel(caja) {
     caja.classList.add('carrusel-pausa');
     if (pausaTimer) { clearTimeout(pausaTimer); pausaTimer = null; }
   };
+  let dist = 0;
   const reanudar = function (ms) {
     if (pausaTimer) clearTimeout(pausaTimer);
-    pausaTimer = setTimeout(function () { pausaTimer = null; if (!arrastrando) caja.classList.remove('carrusel-pausa'); }, ms || 1600);
+    pausaTimer = setTimeout(function () {
+      pausaTimer = null;
+      if (arrastrando) return;
+      const sl = caja.scrollLeft;
+      if (sl > 0 && dist > 0 && pista.classList.contains('auto')) {
+        let px = 0;
+        try {
+          const m = getComputedStyle(pista).transform;
+          if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
+        } catch (e) {}
+        const dur = Math.max(18, dist / AUTO_PX);
+        const p = (((px + sl) % dist) + dist) % dist;
+        pista.style.animation = 'none';
+        pista.style.animationDelay = '-' + (p / dist * dur).toFixed(3) + 's';
+        void pista.offsetWidth;
+        pista.style.animation = '';
+        caja.scrollLeft = 0;
+      }
+      caja.classList.remove('carrusel-pausa');
+    }, ms || 1600);
   };
   const tocar = function () { pausar(); reanudar(); };
   caja.style.scrollBehavior = 'auto';
@@ -528,13 +548,19 @@ function iniciarCarrusel(caja) {
     if (movido) { ev.preventDefault(); ev.stopPropagation(); movido = false; }
   };
   caja.addEventListener('click', estado.carruselClickFn, true);
-  const medio = pista.scrollWidth / 2;
-  if (medio > 40) {
-    pista.style.setProperty('--carrusel-dur', Math.max(18, medio / AUTO_PX).toFixed(2) + 's');
+  const hijos = pista.children;
+  const mitadN = Math.floor(hijos.length / 2);
+  if (mitadN > 0 && hijos.length > mitadN) dist = hijos[mitadN].offsetLeft - hijos[0].offsetLeft;
+  pista.classList.remove('auto');
+  pista.style.animation = '';
+  pista.style.animationDelay = '';
+  void pista.offsetWidth;
+  if (dist > caja.clientWidth + 8) {
+    pista.style.setProperty('--carrusel-avance', dist.toFixed(2) + 'px');
+    pista.style.setProperty('--carrusel-dur', Math.max(18, dist / AUTO_PX).toFixed(2) + 's');
     pista.classList.add('auto');
-  } else {
-    pista.classList.remove('auto');
   }
+  caja.scrollLeft = 0;
   caja.classList.remove('carrusel-pausa');
 }
 

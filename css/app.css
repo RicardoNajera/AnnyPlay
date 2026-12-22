@@ -631,7 +631,7 @@ html,body{overscroll-behavior:none}
 .carrusel{overscroll-behavior-x:contain;scroll-behavior:auto}
 .carrusel-pista.auto{animation:carruselAuto var(--carrusel-dur,40s) linear infinite;will-change:transform;backface-visibility:hidden}
 .carrusel.carrusel-pausa .carrusel-pista.auto{animation-play-state:paused}
-@keyframes carruselAuto{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+@keyframes carruselAuto{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--carrusel-avance,0px) * -1),0,0)}}
 .cont-pista{overscroll-behavior-x:contain;scroll-behavior:auto;contain:layout paint}
 .rec-card{position:relative}
 .rec-borrar{opacity:0;transform:scale(.82);pointer-events:none;transition:opacity .16s,transform .16s;z-index:4;color:#fca5a5;border-color:rgba(248,113,113,.5)}
