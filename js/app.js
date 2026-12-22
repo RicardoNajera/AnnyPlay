@@ -1921,16 +1921,6 @@ function pintarHeroTrailer(info) {
     });
     marco.src = urlTrailer(info.trailer, sitio, 'cine', true);
     arte.insertBefore(marco, arte.firstChild);
-    const capa = document.createElement('button');
-    capa.type = 'button';
-    capa.className = 'trailer-capa';
-    capa.setAttribute('aria-label', 'Ver tráiler');
-    capa.addEventListener('click', function () {
-      const grande = document.body.classList.toggle('trailer-grande');
-      if (grande) { if (estado.heroSilencio) alternarSonidoHero(); }
-      else { if (!estado.heroSilencio) alternarSonidoHero(); }
-    });
-    arte.appendChild(capa);
     const botonSonido = arte.querySelector('#heroSonido');
     if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
   } else if (info && info.imagenes && info.imagenes.length) {

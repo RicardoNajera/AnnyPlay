@@ -665,7 +665,8 @@ html,body{overscroll-behavior:none}
 #detalle.cargando .sheet-box::after{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid rgba(255,255,255,.14);border-top-color:#38bdf8;animation:vozGiro .8s linear infinite}
 #detalle.lista .sheet-box{animation:hojaFade .4s ease both}
 @keyframes hojaFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.det-hero-arte.con-trailer .hero-sonido{bottom:10px;right:10px;width:48px;height:48px}
+.det-hero-arte.con-trailer .hero-sonido{top:10px;right:10px;bottom:auto;left:auto;width:48px;height:48px}
+.det-hero-arte.con-trailer .trailer-capa{display:none}
 .det-hero-arte.con-trailer .hero-sonido svg{width:22px;height:22px}
 .det-hero-arte.con-trailer .mini-tag{top:10px;left:10px;font-size:.78rem;padding:7px 14px;pointer-events:none}
 .trailer-preview{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;background:#05070b;cursor:pointer;display:block;overflow:hidden}
