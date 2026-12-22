@@ -286,6 +286,7 @@ main{min-height:calc(100vh - 62px)}
 .player.cargando.oculto .pl-ui{opacity:1}
 .player.cargando .pl-giro{opacity:1}
 .player.tv-player .pl-barra,.player.tv-player .pl-tiempo{display:none}
+.player.tv-player #plPantalla{display:none}
 .player.tv-player #plLike,.player.tv-player #plDislike,.player.tv-player #plAjustes{display:none}
 .player.tv-player .pl-acciones{margin-right:8px}
 .player.tv-player .pl-bottom{justify-content:flex-end}
