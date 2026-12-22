@@ -1831,7 +1831,7 @@ function pintarHeroTrailer(info) {
     const marco = document.createElement('iframe');
     marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
     marco.setAttribute('allowfullscreen', '');
-    marco.src = urlTrailer(info.trailer, sitio, 'fondo', true);
+    marco.src = urlTrailer(info.trailer, sitio, 'cine', true);
     arte.insertBefore(marco, arte.firstChild);
     const capa = document.createElement('button');
     capa.type = 'button';
@@ -1995,7 +1995,7 @@ function urlTrailer(clave, sitio, modo, mudo) {
       return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) +
         '?autoplay=1&loop=1' + (mudo ? '&muted=1' : '&muted=0') + '&background=' + (mudo ? '0' : '1');
     }
-    return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1';
+    return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1' + (mudo ? '&muted=1' : '');
   }
   if (modo === 'fondo') {
     return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
@@ -2003,7 +2003,7 @@ function urlTrailer(clave, sitio, modo, mudo) {
       '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&hl=es&cc_lang_pref=es';
   }
   return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
-    '?autoplay=1&rel=0&playsinline=1&controls=1&hl=es&cc_lang_pref=es';
+    '?autoplay=1' + (mudo ? '&mute=1' : '') + '&rel=0&playsinline=1&controls=1&enablejsapi=1&hl=es&cc_lang_pref=es';
 }
 
 function pintarFondoTrailer(info) {
