@@ -551,9 +551,9 @@ function iniciarCarrusel(caja) {
   const hijos = pista.children;
   const n = hijos.length;
   if (n > 0) {
-    const izq = hijos[0].offsetLeft;
     const fin = hijos[n - 1].offsetLeft + hijos[n - 1].offsetWidth;
-    dist = fin + izq - caja.clientWidth;
+    const der = Math.max(0, pista.offsetWidth - fin);
+    dist = fin + der - caja.clientWidth;
   }
   pista.classList.remove('auto');
   pista.style.animation = '';
