@@ -1551,6 +1551,11 @@ function ejecutarBusqueda(forzarIA) {
   });
 }
 
+function nombreTrailerLatino(v) {
+  const t = String((v && v.name) || '') + ' ' + String((v && v.title) || '');
+  return /latino|latam|latinoam|m[eé]xico|mexico|doblaje|spanish\s*latin/i.test(t);
+}
+
 function tmdbBuscar(titulo, anio) {
   const clave = norm(titulo) + '|' + (anio || '');
   if (tmdbCache.has(clave)) return tmdbCache.get(clave);
@@ -1643,19 +1648,24 @@ function tmdbBuscar(titulo, anio) {
       else if (v.type === 'Clip') puntos += 5;
       if (v.official) puntos += 20;
       const idioma = String(v.iso_639_1 || '').toLowerCase().slice(0, 2);
-      const nombreV = String(v.name || '');
-      const textoEs = /latino|latam|latinoam|m[eé]xico|latin|espa[ñn]ol|castellano/i.test(nombreV);
+      const nombreV = String(v.name || '') + ' ' + String(v.title || '');
+      const latino = nombreTrailerLatino(v);
+      const castellano = /castellano|espa[ñn]a|spain/i.test(nombreV);
       if (idioma === 'es') puntos += 100;
-      else if (textoEs) puntos += 80;
+      else if (latino) puntos += 90;
       else if (idioma === 'en') puntos += 10;
-      if (idioma === 'es' && /latino|latam|latinoam|m[eé]xico|latin/i.test(nombreV)) puntos += 45;
+      if (latino) puntos += 130;
+      if (castellano) puntos -= 70;
       if (v.site === 'YouTube') puntos += 3;
       return { v: v, puntos: puntos };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
+    const esLatino = candidatos.filter(function (c) { return nombreTrailerLatino(c.v); });
     const enEspanol = candidatos.filter(function (c) {
-      return String(c.v.iso_639_1 || '').toLowerCase().slice(0, 2) === 'es' || c.puntos >= 80;
+      return String(c.v.iso_639_1 || '').toLowerCase().slice(0, 2) === 'es' || nombreTrailerLatino(c.v);
     });
-    if (enEspanol.length) {
+    if (esLatino.length) {
+      candidatos = esLatino;
+    } else if (enEspanol.length) {
       candidatos = enEspanol;
     } else {
       const enIngles = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase().slice(0, 2) === 'en'; });
