@@ -387,8 +387,18 @@
   function recomendar(item) {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
     return api('/recomendar', 'POST', {
-      token: sesion.token, url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: item.tipo || 'pelicula'
+      token: sesion.token, url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: item.tipo || 'pelicula',
+      emojis: item.emojis || ['👍']
     }).then(function (r) { invalidarRecs(); return r; });
+  }
+
+  function reaccionar(id, emoji) {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
+    invalidarRecs();
+    return api('/reaccionar', 'POST', { token: sesion.token, recomendacion_id: id, emoji: emoji }).then(function (r) {
+      invalidarRecs();
+      return r;
+    }, function (err) { invalidarRecs(); throw err; });
   }
 
   function obtenerRecomendadas() {
@@ -535,6 +545,7 @@
     eliminarHistorial: eliminarHistorial,
     continuar: obtenerContinuar,
     recomendar: recomendar,
+    reaccionar: reaccionar,
     recomendadas: obtenerRecomendadas,
     guardados: obtenerGuardados,
     sincronizar: sincronizar,
