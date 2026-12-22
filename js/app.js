@@ -2719,7 +2719,7 @@ function pintarContinuar() {
       card.innerHTML =
         '<button type="button" class="cont-abrir">' +
           '<span class="cont-art">' +
-            '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+            '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
             '<span class="cont-velo"></span>' +
             '<span class="cont-tipo' + (esTv ? ' vivo' : '') + '">' + escapar(tipo) + '</span>' +
             (esTv ? '' : '<span class="cont-pos">' + escapar(fmtTiempo(pos)) + '</span>') +
@@ -2773,7 +2773,7 @@ function abrirCompartirModal(item) {
   compartirPendiente = item;
   const caja = $('#compItem');
   if (caja) {
-    caja.innerHTML = '<img alt="" src="' + escapar(item.caratula || placeholder(item.titulo || '')) + '"><b>' + escapar(item.titulo || 'Sin título') + '</b>';
+    caja.innerHTML = '<img loading="lazy" decoding="async" alt="" src="' + escapar(item.caratula || placeholder(item.titulo || '')) + '"><b>' + escapar(item.titulo || 'Sin título') + '</b>';
     const im = caja.querySelector('img');
     if (im) im.onerror = function () { im.onerror = null; im.src = placeholder(item.titulo || ''); };
   }
@@ -2847,16 +2847,17 @@ function pintarRecomendadas() {
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
       card.className = 'rec-card';
+      const esMio = !!it.mio;
       const tipo = it.tipo === 'tv' ? 'TV' : (it.tipo === 'serie' ? 'Serie' : 'Película');
       const abrir = document.createElement('button');
       abrir.type = 'button';
       abrir.className = 'rec-abrir';
       abrir.innerHTML =
         '<span class="rec-art">' +
-          '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+          '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
           '<span class="rec-tipo">' + tipo + '</span>' +
-          '<span class="rec-de">Compartido · ' + escapar(it.de || 'AnnyPlay') + '</span>' +
+          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? 'Enviado por ti' : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
         '</span>' +
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
@@ -2880,34 +2881,44 @@ function pintarRecomendadas() {
       const wrapReac = document.createElement('div');
       wrapReac.className = 'rec-reacs';
       (it.reacciones || []).forEach(function (rx) {
-        const pill = document.createElement('button');
-        pill.type = 'button';
-        pill.className = 'rec-pill' + (rx.mio ? ' mio' : '');
+        const pill = document.createElement(esMio ? 'span' : 'button');
+        if (!esMio) pill.type = 'button';
+        pill.className = 'rec-pill' + (rx.mio ? ' mio' : '') + (esMio ? ' solo' : '');
         pill.innerHTML = escapar(rx.emoji) + ' <b>' + escapar(rx.total) + '</b>';
-        pill.title = (rx.nombres && rx.nombres.length ? rx.nombres.join(', ') : '') || (rx.mio ? 'Tú' : '');
-        pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
+        const nombres = (rx.nombres || []).join(', ');
+        pill.title = nombres || (rx.mio ? 'Tú' : '');
+        if (!esMio) pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
         wrapReac.appendChild(pill);
       });
-      const addBtn = document.createElement('button');
-      addBtn.type = 'button';
-      addBtn.className = 'rec-pill rec-add';
-      addBtn.textContent = '＋';
-      addBtn.title = 'Reaccionar';
-      const picker = document.createElement('div');
-      picker.className = 'rec-picker';
-      picker.hidden = true;
-      EMOJIS_COMP.forEach(function (em) {
-        const eb = document.createElement('button');
-        eb.type = 'button';
-        eb.className = 'rec-emoji';
-        eb.textContent = em;
-        eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
-        picker.appendChild(eb);
-      });
-      addBtn.addEventListener('click', function (ev) { ev.stopPropagation(); picker.hidden = !picker.hidden; });
-      wrapReac.appendChild(addBtn);
+      if (esMio && !(it.reacciones || []).length) {
+        const nota = document.createElement('span');
+        nota.className = 'rec-nota';
+        nota.textContent = 'Sin reacciones aún';
+        wrapReac.appendChild(nota);
+      }
+      let picker = null;
+      if (!esMio) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'rec-pill rec-add';
+        addBtn.textContent = '＋';
+        addBtn.title = 'Reaccionar';
+        picker = document.createElement('div');
+        picker.className = 'rec-picker';
+        picker.hidden = true;
+        EMOJIS_COMP.forEach(function (em) {
+          const eb = document.createElement('button');
+          eb.type = 'button';
+          eb.className = 'rec-emoji';
+          eb.textContent = em;
+          eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
+          picker.appendChild(eb);
+        });
+        addBtn.addEventListener('click', function (ev) { ev.stopPropagation(); picker.hidden = !picker.hidden; });
+        wrapReac.appendChild(addBtn);
+      }
       card.appendChild(wrapReac);
-      card.appendChild(picker);
+      if (picker) card.appendChild(picker);
       frag.appendChild(card);
     });
     if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
@@ -2942,7 +2953,7 @@ function pintarGuardados() {
       abrir.className = 'rec-abrir';
       abrir.innerHTML =
         '<span class="rec-art">' +
-          '<img alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+          '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
           '<span class="rec-tipo">' + tipo + '</span>' +
         '</span>' +
