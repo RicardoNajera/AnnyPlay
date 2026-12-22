@@ -71,6 +71,7 @@ const estado = {
   vozSello: 0,
   generoVoz: '',
   seccionActual: 'tv',
+  vistaGeneral: false,
   paqSecciones: null,
   paqTs: 0,
   paqObs: null,
@@ -188,9 +189,8 @@ function pintarFiltros() {
 
 function abrirSeccion(id, sinHist) {
   const sec = SECCIONES.find(function (s) { return s.id === id; }) || SECCIONES[0];
-  const cabP = $('#catCabecera');
   const vistaP = $('#vistaSeccion');
-  if (!estado.vistaBuscar && vistaP && !vistaP.hidden && estado.seccionActual === sec.id && cabP && cabP.hidden) {
+  if (!estado.vistaBuscar && vistaP && !vistaP.hidden && estado.seccionActual === sec.id && estado.vistaGeneral) {
     document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('activo', b.dataset.seccion === sec.id); });
     return;
   }
@@ -312,6 +312,7 @@ function tarjetaTv(cat, onTap) {
 }
 
 function verCategoriasSeccion(seccion) {
+  estado.vistaGeneral = true;
   cortarPaquete();
   const vista = $('#vistaSeccion');
   if (vista) vista.classList.toggle('tv-modo', seccion === 'tv');
@@ -729,6 +730,7 @@ function pintarCardsPaquete(lista, base, esTvLista) {
 
 function verCategoriaSeccion(seccion, cat, sinHist) {
   if (!sinHist) empujarEstado({ vista: 'categoria', seccion: seccion, catId: cat.id, catNombre: cat.nombre || cat.id });
+  estado.vistaGeneral = false;
   cortarPaquete();
   const cf = $('#contFila'); if (cf) cf.hidden = true;
   const rf = $('#recFila'); if (rf) rf.hidden = true;
