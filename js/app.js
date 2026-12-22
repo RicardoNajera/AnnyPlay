@@ -2403,38 +2403,36 @@ function reescribirM3u8(texto, urlFinal) {
 function crearCargadorHls() {
   if (!window.Hls || !window.Hls.DefaultConfig || !window.Hls.DefaultConfig.loader) return null;
   const Base = window.Hls.DefaultConfig.loader;
-  function Cargador(config) { Base.call(this, config); }
-  Cargador.prototype = Object.create(Base.prototype);
-  Cargador.prototype.constructor = Cargador;
-  Cargador.prototype.load = function (context, config, callbacks) {
-    const url = String((context && context.url) || '');
-    if (!/\.m3u8(\?|$)/i.test(url)) {
-      Base.prototype.load.call(this, context, config, callbacks);
-      return;
+  class Cargador extends Base {
+    load(context, config, callbacks) {
+      const url = String((context && context.url) || '');
+      if (!/\.m3u8(\?|$)/i.test(url)) {
+        super.load(context, config, callbacks);
+        return;
+      }
+      const stats = { aborted: false, loaded: 0, total: 0, retry: 0, trequest: performance.now(), tfirst: 0, tload: 0 };
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      this.context = context;
+      this.stats = stats;
+      if (ctrl) this.abort = function () { try { ctrl.abort(); } catch (e) {} };
+      fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
+        .then(function (r) {
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.text().then(function (t) { return { t: t, u: r.url || url }; });
+        })
+        .then(function (res) {
+          const texto = reescribirM3u8(res.t, res.u);
+          stats.tfirst = stats.tload = performance.now();
+          stats.loaded = stats.total = texto.length;
+          callbacks.onSuccess({ url: res.u, data: texto }, stats, context, null);
+        })
+        .catch(function (e) {
+          if (stats.aborted) return;
+          stats.tload = performance.now();
+          callbacks.onError({ code: 0, text: String((e && e.message) || e) }, context, null, stats);
+        });
     }
-    const stats = { aborted: false, loaded: 0, total: 0, retry: 0, trequest: performance.now(), tfirst: 0, tload: 0 };
-    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    this.context = context;
-    this.stats = stats;
-    const self = this;
-    if (ctrl) this.abort = function () { try { ctrl.abort(); } catch (e) {} };
-    fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
-      .then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        return r.text().then(function (t) { return { t: t, u: r.url || url }; });
-      })
-      .then(function (res) {
-        const texto = reescribirM3u8(res.t, res.u);
-        stats.tfirst = stats.tload = performance.now();
-        stats.loaded = stats.total = texto.length;
-        callbacks.onSuccess({ url: res.u, data: texto }, stats, context, null);
-      })
-      .catch(function (e) {
-        if (stats.aborted) return;
-        stats.tload = performance.now();
-        callbacks.onError({ code: 0, text: String((e && e.message) || e) }, context, null, stats);
-      });
-  };
+  }
   return Cargador;
 }
 
@@ -2490,7 +2488,12 @@ function siguienteIntentoPlay(token) {
   const arrancar = function () {
     if (!estado.quererPlay) return;
     const p = video.play();
-    if (p && p.catch) p.catch(function () {});
+    if (p && p.catch) p.catch(function () {
+      if (token !== estado.playToken) return;
+      try { video.muted = true; } catch (e) {}
+      const p2 = video.play();
+      if (p2 && p2.catch) p2.catch(function () { pintarBotonPlay(); mostrarControles(); });
+    });
   };
   if (it.tipo === 'hls') {
     if (window.Hls && window.Hls.isSupported()) {
