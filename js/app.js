@@ -187,6 +187,13 @@ function pintarFiltros() {
 }
 
 function abrirSeccion(id, sinHist) {
+  const sec = SECCIONES.find(function (s) { return s.id === id; }) || SECCIONES[0];
+  const cabP = $('#catCabecera');
+  const vistaP = $('#vistaSeccion');
+  if (!estado.vistaBuscar && vistaP && !vistaP.hidden && estado.seccionActual === sec.id && cabP && cabP.hidden) {
+    document.querySelectorAll('.tab').forEach(function (b) { b.classList.toggle('activo', b.dataset.seccion === sec.id); });
+    return;
+  }
   if (!sinHist) empujarEstado({ vista: 'seccion', seccion: id });
   estado.vistaBuscar = false;
   $('#vistaBuscar').hidden = true;
@@ -194,7 +201,6 @@ function abrirSeccion(id, sinHist) {
   document.querySelectorAll('.tab').forEach(function (b) {
     b.classList.toggle('activo', b.dataset.seccion === id);
   });
-  const sec = SECCIONES.find(function (s) { return s.id === id; }) || SECCIONES[0];
   estado.seccionActual = sec.id;
   const tituloSeccion = $('#seccionTitulo');
   if (tituloSeccion) tituloSeccion.textContent = sec.nombre;
