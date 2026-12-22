@@ -2803,7 +2803,7 @@ function tiposCompartidosDeSeccion(sec) {
   if (sec === 'peliculas') return ['pelicula'];
   if (sec === 'series') return ['serie'];
   if (sec === 'tv' || sec === 'tv_en_vivo') return ['tv'];
-  return [];
+  return ['pelicula', 'serie', 'tv'];
 }
 
 const EMOJIS_COMP = ['👍', '❤️', '😂', '😮', '😢', '😡', '🔥', '👏'];
@@ -2905,12 +2905,13 @@ function pintarRecomendadas() {
   if (cabRec && !cabRec.hidden) { if (!fila.hidden) fila.hidden = true; return; }
   const sec = estado.seccionActual || 'tv';
   const permitidos = tiposCompartidosDeSeccion(sec);
-  if (!permitidos.length) { fila.hidden = true; pista.innerHTML = ''; return; }
   window.ApCuenta.recomendadas().then(function (d) {
     if (sec !== estado.seccionActual) return;
-    const items = ((d && d.recomendadas) || []).filter(function (it) {
+    const todas = (d && d.recomendadas) || [];
+    let items = todas.filter(function (it) {
       return permitidos.indexOf(it.tipo) >= 0;
     });
+    if (!items.length) items = todas.slice();
     if (!items.length) { guardarFilaCache(sec, 'rec', [], '', true, pista, fila); return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
     const mapaF = SECCION_FILAS[sec] || {};
