@@ -1814,11 +1814,32 @@ function pintarHeroTrailer(info) {
     arte.classList.remove('sin-arte');
     arte.classList.add('con-trailer');
     arte.innerHTML = '';
-    const marco = document.createElement('iframe');
-    marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
-    marco.setAttribute('allowfullscreen', '');
-    marco.src = urlTrailer(info.trailer, sitio, 'cine');
-    arte.appendChild(marco);
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'trailer-preview';
+    boton.setAttribute('aria-label', 'Ver tráiler');
+    const mini = document.createElement('img');
+    mini.alt = '';
+    mini.loading = 'lazy';
+    mini.decoding = 'async';
+    if (sitio === 'youtube') {
+      mini.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(info.trailer) + '/hqdefault.jpg';
+    } else if (info.imagenes && info.imagenes.length) {
+      mini.src = info.imagenes[0];
+    }
+    mini.onerror = function () {
+      mini.onerror = null;
+      mini.src = (info.imagenes && info.imagenes[0]) || placeholder(info.trailerNombre || 'Tráiler');
+    };
+    boton.appendChild(mini);
+    const capa = document.createElement('span');
+    capa.className = 'trailer-play';
+    capa.innerHTML = ICO.play;
+    boton.appendChild(capa);
+    boton.addEventListener('click', function () {
+      abrirCine(info.trailer, info.trailerNombre || 'Tráiler', sitio);
+    });
+    arte.appendChild(boton);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
