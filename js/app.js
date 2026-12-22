@@ -609,7 +609,8 @@ let GUARDADOS_URLS = {};
 
 function alternarGuardadoItem(it, tipo, btn) {
   if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
-  const url = it.stream_url || it.url;
+  let url = it.stream_url || it.url || '';
+  if (!url && (tipo === 'serie' || Array.isArray(it.temporadas))) url = 'serie:' + (it.titulo || '');
   if (!url) return;
   const meta = { url: url, titulo: it.titulo || '', caratula: it.caratula || '', tipo: tipo };
   if (btn) btn.classList.toggle('on');
@@ -667,14 +668,15 @@ function pintarCardsPaquete(lista, base, esTvLista) {
       vivoTv.innerHTML = '<i></i>En vivo · Toca para ver';
       txt.appendChild(nomTv);
       txt.appendChild(vivoTv);
+      const urlTv = it.stream_url || it.url || '';
       const guardarTv = document.createElement('button');
       guardarTv.type = 'button';
-      guardarTv.className = 'mini-guardar tvc-guardar' + (GUARDADOS_URLS[it.stream_url || it.url] ? ' on' : '');
+      guardarTv.className = 'mini-guardar tvc-guardar' + (GUARDADOS_URLS[urlTv] ? ' on' : '');
       guardarTv.title = 'Guardar';
       guardarTv.innerHTML = ICO_ACC.favorito;
       guardarTv.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        alternarGuardadoItem(it, 'tv', guardarTv);
+        alternarGuardadoItem({ stream_url: urlTv, titulo: it.titulo, caratula: it.caratula }, 'tv', guardarTv);
       });
       card.appendChild(ico);
       card.appendChild(txt);
@@ -687,15 +689,16 @@ function pintarCardsPaquete(lista, base, esTvLista) {
       const nom = document.createElement('span');
       nom.className = 'card-nombre';
       nom.textContent = titulo;
-      const tipoIt = Array.isArray(it.temporadas) ? 'serie' : 'pelicula';
+      const tipoIt = Array.isArray(it.temporadas) ? 'serie' : ((estado.paq && estado.paq.seccion === 'series') ? 'serie' : 'pelicula');
+      const urlG = it.stream_url || it.url || (tipoIt === 'serie' ? ('serie:' + titulo) : '');
       const guardar = document.createElement('button');
       guardar.type = 'button';
-      guardar.className = 'mini-guardar card-guardar' + (GUARDADOS_URLS[it.stream_url || it.url] ? ' on' : '');
+      guardar.className = 'mini-guardar card-guardar' + (GUARDADOS_URLS[urlG] ? ' on' : '');
       guardar.title = 'Guardar';
       guardar.innerHTML = ICO_ACC.favorito;
       guardar.addEventListener('click', function (ev) {
         ev.stopPropagation();
-        alternarGuardadoItem(it, tipoIt, guardar);
+        alternarGuardadoItem({ stream_url: urlG, titulo: it.titulo, caratula: it.caratula, temporadas: it.temporadas }, tipoIt, guardar);
       });
       card.appendChild(poster);
       card.appendChild(nom);
@@ -3017,7 +3020,10 @@ function pintarGuardados() {
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
-      abrir.addEventListener('click', function () { reproducir(it.url, it.titulo, 0, it.caratula || ''); });
+      abrir.addEventListener('click', function () {
+        if (String(it.url || '').indexOf('serie:') === 0) { mostrarAvisoDetalle('Serie guardada en tu perfil'); return; }
+        reproducir(it.url, it.titulo, 0, it.caratula || '');
+      });
       const quitar = document.createElement('button');
       quitar.type = 'button';
       quitar.className = 'mini-guardar on';
