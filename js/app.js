@@ -477,6 +477,8 @@ function iniciarCarrusel(caja) {
   let arrastrando = false;
   let x0 = 0;
   let px0 = 0;
+  let dirUlt = 1;
+  let ultimaMuestra = -1;
   const leerPx = function () {
     let px = 0;
     try {
@@ -486,12 +488,25 @@ function iniciarCarrusel(caja) {
     } catch (e) {}
     return px;
   };
-  const reanudarEn = function (px) {
+  if (estado.carruselMuestreo) { clearInterval(estado.carruselMuestreo); estado.carruselMuestreo = null; }
+  estado.carruselMuestreo = setInterval(function () {
+    if (!pista.isConnected || document.hidden) return;
+    const px = leerPx();
+    if (ultimaMuestra >= 0 && Math.abs(px - ultimaMuestra) > 0.4) dirUlt = px > ultimaMuestra ? 1 : -1;
+    ultimaMuestra = px;
+  }, 300);
+  const reanudarEn = function (px, dir) {
+    const d = dir || dirUlt || 1;
+    const p = dist > 0 ? Math.max(0, Math.min(1, px / dist)) : 0;
     pista.style.transform = '';
     pista.style.animation = 'none';
     void pista.offsetWidth;
     pista.style.animation = '';
-    if (dist > 0 && dur > 0) pista.style.animationDelay = '-' + (Math.max(0, Math.min(1, px / dist)) * dur).toFixed(3) + 's';
+    if (dist > 0 && dur > 0) {
+      pista.style.animationDelay = '-' + (d >= 0 ? p * dur : (2 - p) * dur).toFixed(3) + 's';
+      dirUlt = d;
+      ultimaMuestra = p * dist;
+    }
   };
   caja.onpointerdown = function (ev) {
     if (ev.pointerType === 'mouse' && ev.button !== 0) return;
@@ -522,20 +537,21 @@ function iniciarCarrusel(caja) {
     try { caja.releasePointerCapture(ev.pointerId); } catch (e) {}
     const dx = movido ? (ev.clientX - x0) : 0;
     const px = movido ? Math.max(0, Math.min(dist, px0 - dx)) : px0;
+    const dir = (movido && Math.abs(px - px0) > 0.5) ? (px > px0 ? 1 : -1) : dirUlt;
     if (movido) setTimeout(function () { movido = false; }, 80);
-    reanudarEn(px);
+    reanudarEn(px, dir);
   };
   caja.onpointercancel = function () {
     if (!arrastrando) return;
     arrastrando = false;
     caja.classList.remove('arrastrando');
     movido = false;
-    reanudarEn(px0);
+    reanudarEn(px0, dirUlt);
   };
   caja.onwheel = function (ev) {
     if (Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
     const px = Math.max(0, Math.min(dist, leerPx() + ev.deltaX));
-    reanudarEn(px);
+    reanudarEn(px, ev.deltaX > 0 ? 1 : -1);
   };
   if (estado.carruselClickFn) caja.removeEventListener('click', estado.carruselClickFn, true);
   estado.carruselClickFn = function (ev) {
