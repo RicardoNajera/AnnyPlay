@@ -291,6 +291,8 @@
   let forzarRed = false;
   let cacheRecs = null;
   let cacheRecsTs = 0;
+  let forzarRecs = false;
+  let firmaRecs = '';
   let ultimaRev = 0;
   function claveDisco(pre) {
     const p = sesion && sesion.perfil ? (sesion.perfil.id || sesion.perfil.nombre || 'x') : '';
@@ -303,7 +305,7 @@
     try { localStorage.setItem(claveDisco(pre), JSON.stringify(obj)); } catch (e) {}
   }
   function invalidarListas() { cacheListas = null; cacheListasTs = 0; forzarRed = true; }
-  function invalidarRecs() { cacheRecs = null; cacheRecsTs = 0; }
+  function invalidarRecs() { cacheRecs = null; cacheRecsTs = 0; forzarRecs = true; }
   function invalidarTodo() { invalidarListas(); invalidarRecs(); }
   let cacheListasPromesa = null;
   let cacheRecsPromesa = null;
@@ -339,17 +341,23 @@
     if (cacheRecs && (ahora - cacheRecsTs) < 60000) return Promise.resolve(cacheRecs);
     if (cacheRecsPromesa) return cacheRecsPromesa;
     cacheRecsPromesa = api('/recomendadas', 'GET', null, { token: sesion.token }).then(function (d) {
+      const nueva = JSON.stringify((d && d.recomendadas) || []);
+      const cambio = !!firmaRecs && nueva !== firmaRecs;
+      firmaRecs = nueva;
       cacheRecs = d;
       cacheRecsTs = Date.now();
+      forzarRecs = false;
       escribirDisco('annyplay.recs.', d);
       cacheRecsPromesa = null;
+      if (cambio) { try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'recomendado' })); } catch (e) {} }
       return d;
     }, function (err) { cacheRecsPromesa = null; throw err; });
-    if (!cacheRecs) {
+    if (!cacheRecs && !forzarRecs) {
       const disco = leerDisco('annyplay.recs.');
       if (disco && disco.recomendadas) {
         cacheRecs = disco;
         cacheRecsTs = ahora;
+        firmaRecs = JSON.stringify(disco.recomendadas || []);
         cacheRecsPromesa.catch(function () {});
         return Promise.resolve(disco);
       }
