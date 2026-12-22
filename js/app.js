@@ -498,9 +498,9 @@ function iniciarCarrusel(caja) {
         const dur = Math.max(18, dist / AUTO_PX);
         const p = (((px + sl) % dist) + dist) % dist;
         pista.style.animation = 'none';
-        pista.style.animationDelay = '-' + (p / dist * dur).toFixed(3) + 's';
         void pista.offsetWidth;
         pista.style.animation = '';
+        pista.style.animationDelay = '-' + (p / dist * dur).toFixed(3) + 's';
         caja.scrollLeft = 0;
       }
       caja.classList.remove('carrusel-pausa');
