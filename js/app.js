@@ -815,12 +815,13 @@ function pintarAccionesFicha(item) {
   caja.hidden = false;
   caja.innerHTML = '';
   const botones = {};
-  ['favorito', 'me_gusta', 'no_me_gusta', 'ver_despues'].forEach(function (lista) {
+  [['ver_despues', 'Guardar', ICO_ACC.favorito], ['me_gusta', 'Me gusta', ICO_ACC.me_gusta], ['no_me_gusta', 'No me gusta', ICO_ACC.no_me_gusta]].forEach(function (c) {
+    const lista = c[0];
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'det-acc' + (lista === 'no_me_gusta' ? '' : '');
-    b.title = lista.replace('_', ' ');
-    b.innerHTML = ICO_ACC[lista];
+    b.className = 'det-acc';
+    b.title = c[1];
+    b.innerHTML = c[2];
     b.addEventListener('click', function () {
       if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
       window.ApCuenta.toggleLista(item, lista).then(function (d) {
@@ -834,20 +835,6 @@ function pintarAccionesFicha(item) {
     botones[lista] = b;
     caja.appendChild(b);
   });
-  const bDel = document.createElement('button');
-  bDel.type = 'button';
-  bDel.className = 'det-acc eliminar';
-  bDel.title = 'Eliminar del historial';
-  bDel.innerHTML = ICO_ACC.eliminar;
-  bDel.addEventListener('click', function () {
-    if (!window.ApCuenta || !window.ApCuenta.eliminarHistorial) return;
-    window.ApCuenta.eliminarHistorial(item.url).then(function () {
-      ['favorito', 'me_gusta', 'no_me_gusta', 'ver_despues'].forEach(function (k) {
-        if (botones[k]) { botones[k].classList.remove('on', 'rojo'); }
-      });
-    }).catch(function () {});
-  });
-  caja.appendChild(bDel);
   const bShare = document.createElement('button');
   bShare.type = 'button';
   bShare.className = 'det-acc compartir';
