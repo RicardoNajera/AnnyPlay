@@ -627,3 +627,11 @@ body.cine-hero .cine-cerrar{width:36px;height:36px;background:rgba(0,0,0,.35);bo
 @keyframes vozGiro{to{transform:rotate(360deg)}}
 .mic.voz-listo{background:#064e3b;border-color:#34d399;color:#a7f3d0}
 .mic.voz-error{background:#7f1d1d;border-color:#ef4444;color:#fff}
+.rec-borrar{opacity:0;transform:scale(.82);pointer-events:none;transition:opacity .16s,transform .16s;z-index:4;color:#fca5a5;border-color:rgba(248,113,113,.5)}
+.rec-card.acciones .rec-borrar{opacity:1;transform:none;pointer-events:auto}
+.rec-abrir{position:relative}
+.rec-abrir.manteniendo .rec-art{transform:scale(.97);transition:transform .2s}
+.rec-abrir.manteniendo .rec-art::before{content:'';position:absolute;inset:0;background:rgba(4,10,18,.35);z-index:2;animation:gqVelo .2s both}
+.rec-abrir.manteniendo .rec-art::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#38bdf8,#22d3ee);transform-origin:left;animation:gqBar 2s linear forwards;z-index:3}
+@keyframes gqBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes gqVelo{from{opacity:0}to{opacity:1}}

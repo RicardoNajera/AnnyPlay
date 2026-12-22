@@ -2911,6 +2911,39 @@ function reaccionarCompartido(it, emoji, btn) {
   window.ApCuenta.reaccionar(it.id, emoji).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
 }
 
+function ocultarBasuras() {
+  document.querySelectorAll('.rec-card.acciones').forEach(function (c) { c.classList.remove('acciones'); });
+}
+
+function attachLongPress(el, card, onLong) {
+  let timer = null;
+  let disparado = false;
+  const cancelar = function () { if (timer) { clearTimeout(timer); timer = null; } el.classList.remove('manteniendo'); };
+  el.addEventListener('pointerdown', function (ev) {
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    cancelar();
+    disparado = false;
+    ocultarBasuras();
+    el.classList.add('manteniendo');
+    timer = setTimeout(function () {
+      timer = null;
+      disparado = true;
+      el.classList.remove('manteniendo');
+      try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
+      if (card) card.classList.add('acciones');
+      if (onLong) onLong();
+    }, 2000);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, cancelar); });
+  el.addEventListener('click', function (ev) {
+    if (!disparado) return;
+    disparado = false;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+  }, true);
+  el.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
+}
+
 function pintarRecomendadas() {
   const fila = $('#recFila');
   const pista = $('#recPista');
@@ -2972,11 +3005,12 @@ function pintarRecomendadas() {
       });
       card.appendChild(abrir);
       if (esMio) {
+        attachLongPress(abrir, card);
         const quitar = document.createElement('button');
         quitar.type = 'button';
-        quitar.className = 'mini-guardar rec-quitar';
+        quitar.className = 'mini-guardar rec-quitar rec-borrar';
         quitar.title = 'Eliminar mi compartido';
-        quitar.textContent = '✕';
+        quitar.innerHTML = ICO_ACC.eliminar;
         quitar.addEventListener('click', function (ev) {
           ev.stopPropagation();
           if (quitar.disabled) return;
@@ -3093,11 +3127,12 @@ function pintarGuardados() {
         if (String(it.url || '').indexOf('serie:') === 0) { mostrarAvisoDetalle('Serie guardada en tu perfil'); return; }
         reproducir(it.url, it.titulo, 0, it.caratula || '');
       });
+      attachLongPress(abrir, card);
       const quitar = document.createElement('button');
       quitar.type = 'button';
-      quitar.className = 'mini-guardar on';
+      quitar.className = 'mini-guardar rec-borrar';
       quitar.title = 'Quitar de guardados';
-      quitar.innerHTML = ICO_ACC.favorito;
+      quitar.innerHTML = ICO_ACC.eliminar;
       quitar.addEventListener('click', function (ev) {
         ev.stopPropagation();
         if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
@@ -3210,6 +3245,11 @@ function iniciar() {
   }
   $('#btnCerrarBuscar').addEventListener('click', function () { retroceder('buscar', function () { cerrarBuscar(true); }); });
   $('#catVolver').addEventListener('click', function () { retroceder('categoria', function () { verCategoriasSeccion(estado.seccionActual); }); });
+  document.addEventListener('pointerdown', function (ev) {
+    const t = ev.target;
+    if (t && t.closest && (t.closest('.rec-borrar') || t.closest('.rec-card.acciones'))) return;
+    ocultarBasuras();
+  }, true);
   const salirNoBtn = $('#salirNo');
   if (salirNoBtn) salirNoBtn.addEventListener('click', function () { const m = $('#salirModal'); if (m) m.hidden = true; });
   const compCancelar = $('#compCancelar');
