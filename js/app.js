@@ -324,6 +324,7 @@ function verCategoriasSeccion(seccion) {
   if (sent) sent.hidden = true;
   estado.paqItems = [];
   if (estado.vistaBuscar) return;
+  restaurarFilasSeccion(seccion);
   pintarContinuar();
   pintarRecomendadas();
   pintarGuardados();
@@ -2682,6 +2683,44 @@ function tiposContinuarDeSeccion(sec) {
   return [];
 }
 
+const SECCION_FILAS = {};
+
+function guardarFilaCache(sec, key, nodos, firma, oculta, pista, fila) {
+  const mapa = SECCION_FILAS[sec] || (SECCION_FILAS[sec] = {});
+  mapa[key] = { nodos: nodos, firma: firma, hidden: oculta };
+  pista.replaceChildren();
+  nodos.forEach(function (n) { pista.appendChild(n); });
+  pista.dataset.firma = firma;
+  pista.dataset.seccion = sec;
+  fila.hidden = oculta;
+}
+
+function aplicarFilaCache(sec, key, pista, fila) {
+  const mapa = SECCION_FILAS[sec];
+  const s = mapa && mapa[key];
+  if (!s) return false;
+  pista.replaceChildren();
+  s.nodos.forEach(function (n) { pista.appendChild(n); });
+  pista.dataset.firma = s.firma;
+  pista.dataset.seccion = sec;
+  fila.hidden = s.hidden;
+  return true;
+}
+
+function restaurarFilasSeccion(sec) {
+  [['cont', '#contFila', '#contPista'], ['rec', '#recFila', '#recPista'], ['guard', '#guardFila', '#guardPista']].forEach(function (c) {
+    const fila = $(c[1]);
+    const pista = $(c[2]);
+    if (!fila || !pista) return;
+    if (!aplicarFilaCache(sec, c[0], pista, fila)) {
+      pista.replaceChildren();
+      pista.dataset.firma = '';
+      pista.dataset.seccion = sec;
+      fila.hidden = true;
+    }
+  });
+}
+
 function pintarContinuar() {
   const fila = $('#contFila');
   const pista = $('#contPista');
@@ -2704,10 +2743,14 @@ function pintarContinuar() {
     if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
     const guardadosUrls = {};
     (((d && d.listas) || {}).ver_despues || []).forEach(function (x) { guardadosUrls[x.url] = true; });
-    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
+    if (!items.length) { guardarFilaCache(seccionPedida, 'cont', [], '', true, pista, fila); return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
-    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
-    pista.dataset.firma = firma;
+    const mapaF = SECCION_FILAS[seccionPedida] || {};
+    const snapF = mapaF['cont'];
+    if (snapF && snapF.firma === firma) {
+      if (pista.dataset.seccion !== seccionPedida || pista.dataset.firma !== firma || fila.hidden !== snapF.hidden) aplicarFilaCache(seccionPedida, 'cont', pista, fila);
+      return;
+    }
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const esTv = it.tipo === 'tv' || it.vivo;
@@ -2750,8 +2793,9 @@ function pintarContinuar() {
       });
       frag.appendChild(card);
     });
-    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
-    fila.hidden = false;
+    const nodosFila = [];
+    while (frag.firstChild) nodosFila.push(frag.removeChild(frag.firstChild));
+    guardarFilaCache(seccionPedida, 'cont', nodosFila, firma, false, pista, fila);
   }).catch(function () { fila.hidden = true; });
 }
 
@@ -2867,10 +2911,14 @@ function pintarRecomendadas() {
     const items = ((d && d.recomendadas) || []).filter(function (it) {
       return permitidos.indexOf(it.tipo) >= 0;
     });
-    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
+    if (!items.length) { guardarFilaCache(sec, 'rec', [], '', true, pista, fila); return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
-    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
-    pista.dataset.firma = firma;
+    const mapaF = SECCION_FILAS[sec] || {};
+    const snapF = mapaF['rec'];
+    if (snapF && snapF.firma === firma) {
+      if (pista.dataset.seccion !== sec || pista.dataset.firma !== firma || fila.hidden !== snapF.hidden) aplicarFilaCache(sec, 'rec', pista, fila);
+      return;
+    }
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
@@ -2981,8 +3029,9 @@ function pintarRecomendadas() {
       if (picker) card.appendChild(picker);
       frag.appendChild(card);
     });
-    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
-    fila.hidden = false;
+    const nodosFila = [];
+    while (frag.firstChild) nodosFila.push(frag.removeChild(frag.firstChild));
+    guardarFilaCache(sec, 'rec', nodosFila, firma, false, pista, fila);
   }).catch(function () { fila.hidden = true; });
 }
 
@@ -2999,10 +3048,14 @@ function pintarGuardados() {
     GUARDADOS_URLS = {};
     (lista || []).forEach(function (x) { if (x && x.url) GUARDADOS_URLS[x.url] = true; });
     const items = (lista || []).slice();
-    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
+    if (!items.length) { guardarFilaCache(sec, 'guard', [], '', true, pista, fila); return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
-    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
-    pista.dataset.firma = firma;
+    const mapaF = SECCION_FILAS[sec] || {};
+    const snapF = mapaF['guard'];
+    if (snapF && snapF.firma === firma) {
+      if (pista.dataset.seccion !== sec || pista.dataset.firma !== firma || fila.hidden !== snapF.hidden) aplicarFilaCache(sec, 'guard', pista, fila);
+      return;
+    }
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
       const card = document.createElement('div');
@@ -3041,8 +3094,9 @@ function pintarGuardados() {
       card.appendChild(quitar);
       frag.appendChild(card);
     });
-    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
-    fila.hidden = false;
+    const nodosFila = [];
+    while (frag.firstChild) nodosFila.push(frag.removeChild(frag.firstChild));
+    guardarFilaCache(sec, 'guard', nodosFila, firma, false, pista, fila);
   }).catch(function () { fila.hidden = true; });
 }
 
