@@ -3004,40 +3004,27 @@ function pintarRecomendadas() {
         }).catch(function () {});
       });
       card.appendChild(abrir);
-      if (esMio) {
-        attachLongPress(abrir, card);
-        const quitar = document.createElement('button');
-        quitar.type = 'button';
-        quitar.className = 'mini-guardar rec-quitar rec-borrar';
-        quitar.title = 'Eliminar mi compartido';
-        quitar.innerHTML = ICO_ACC.eliminar;
-        quitar.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          if (quitar.disabled) return;
-          quitar.disabled = true;
-          card.classList.add('quitando');
-          setTimeout(function () { card.remove(); }, 160);
-          if (window.ApCuenta && window.ApCuenta.eliminarRecomendacion) {
-            window.ApCuenta.eliminarRecomendacion(it.url).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
-          }
-        });
-        card.appendChild(quitar);
-      } else {
-        const guardar = document.createElement('button');
-        guardar.type = 'button';
-        guardar.className = 'mini-guardar';
-        guardar.title = 'Guardar';
-        guardar.innerHTML = ICO_ACC.favorito;
-        guardar.addEventListener('click', function (ev) {
-          ev.stopPropagation();
-          if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
-          window.ApCuenta.toggleLista({ url: it.url, titulo: it.titulo, caratula: it.caratula || '', tipo: it.tipo || 'pelicula' }, 'ver_despues').then(function (r) {
-            guardar.classList.toggle('on', !!(r && r.activo));
-            pintarGuardados();
-          }).catch(function () {});
-        });
-        card.appendChild(guardar);
-      }
+      attachLongPress(abrir, card);
+      const quitar = document.createElement('button');
+      quitar.type = 'button';
+      quitar.className = 'mini-guardar rec-borrar';
+      quitar.title = esMio ? 'Eliminar mi compartido' : 'Eliminar compartido';
+      quitar.innerHTML = ICO_ACC.eliminar;
+      quitar.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (quitar.disabled) return;
+        quitar.disabled = true;
+        card.classList.add('quitando');
+        setTimeout(function () { card.remove(); }, 160);
+        if (!window.ApCuenta || !window.ApCuenta.eliminarRecomendacion) return;
+        if (esMio) {
+          window.ApCuenta.eliminarRecomendacion(it.url).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+        } else {
+          const ids = (it.ids && it.ids.length) ? it.ids : [it.id];
+          Promise.all(ids.map(function (id) { return window.ApCuenta.eliminarRecomendacion(id); })).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+        }
+      });
+      card.appendChild(quitar);
       const wrapReac = document.createElement('span');
       wrapReac.className = 'rec-reacs';
       (it.reacciones || []).forEach(function (rx) {

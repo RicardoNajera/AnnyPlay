@@ -629,6 +629,7 @@ body.cine-hero .cine-cerrar{width:36px;height:36px;background:rgba(0,0,0,.35);bo
 .mic.voz-error{background:#7f1d1d;border-color:#ef4444;color:#fff}
 .rec-borrar{opacity:0;transform:scale(.82);pointer-events:none;transition:opacity .16s,transform .16s;z-index:4;color:#fca5a5;border-color:rgba(248,113,113,.5)}
 .rec-card.acciones .rec-borrar{opacity:1;transform:none;pointer-events:auto}
+.rec-card.acciones .rec-art img{filter:grayscale(1) brightness(.55);transition:filter .2s}
 .rec-abrir{position:relative}
 .rec-abrir.manteniendo .rec-art{transform:scale(.97);transition:transform .2s}
 .rec-abrir.manteniendo .rec-art::before{content:'';position:absolute;inset:0;background:rgba(4,10,18,.35);z-index:2;animation:gqVelo .2s both}
