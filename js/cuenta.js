@@ -288,24 +288,72 @@
 
   let cacheListas = null;
   let cacheListasTs = 0;
+  let forzarRed = false;
+  let cacheRecs = null;
+  let cacheRecsTs = 0;
   let ultimaRev = 0;
-  function invalidarListas() { cacheListas = null; cacheListasTs = 0; }
-  function listasCompartidas(forzar) {
+  function claveDisco(pre) {
+    const p = sesion && sesion.perfil ? (sesion.perfil.id || sesion.perfil.nombre || 'x') : '';
+    return pre + (p || 'x');
+  }
+  function leerDisco(pre) {
+    try { const t = localStorage.getItem(claveDisco(pre)); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+  }
+  function escribirDisco(pre, obj) {
+    try { localStorage.setItem(claveDisco(pre), JSON.stringify(obj)); } catch (e) {}
+  }
+  function invalidarListas() { cacheListas = null; cacheListasTs = 0; forzarRed = true; }
+  function invalidarRecs() { cacheRecs = null; cacheRecsTs = 0; }
+  function invalidarTodo() { invalidarListas(); invalidarRecs(); }
+  function listasCompartidas() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null, listas: {} });
     const ahora = Date.now();
-    if (!forzar && cacheListas && (ahora - cacheListasTs) < 800) return Promise.resolve(cacheListas);
-    return api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+    if (cacheListas && (ahora - cacheListasTs) < 60000) return Promise.resolve(cacheListas);
+    const pedir = api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
       cacheListas = d;
       cacheListasTs = Date.now();
+      forzarRed = false;
+      escribirDisco('annyplay.listas.', d);
       return d;
     });
+    if (!cacheListas && !forzarRed) {
+      const disco = leerDisco('annyplay.listas.');
+      if (disco && disco.listas) {
+        cacheListas = disco;
+        cacheListasTs = ahora;
+        pedir.catch(function () {});
+        return Promise.resolve(disco);
+      }
+    }
+    return pedir;
+  }
+  function recomendadasCacheadas() {
+    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ recomendadas: [] });
+    const ahora = Date.now();
+    if (cacheRecs && (ahora - cacheRecsTs) < 60000) return Promise.resolve(cacheRecs);
+    const pedir = api('/recomendadas', 'GET', null, { token: sesion.token }).then(function (d) {
+      cacheRecs = d;
+      cacheRecsTs = Date.now();
+      escribirDisco('annyplay.recs.', d);
+      return d;
+    });
+    if (!cacheRecs) {
+      const disco = leerDisco('annyplay.recs.');
+      if (disco && disco.recomendadas) {
+        cacheRecs = disco;
+        cacheRecsTs = ahora;
+        pedir.catch(function () {});
+        return Promise.resolve(disco);
+      }
+    }
+    return pedir;
   }
   function sincronizar() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve();
     return api('/sinc', 'GET', null, { token: sesion.token, rev: ultimaRev }).then(function (d) {
       const rev = Number((d && d.rev) || 0);
       if (ultimaRev && rev !== ultimaRev) {
-        invalidarListas();
+        invalidarTodo();
         try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'sync' })); } catch (e) {}
       }
       ultimaRev = rev;
@@ -316,7 +364,7 @@
   function cerrarEventos() {
     if (fuenteEventos) { try { fuenteEventos.close(); } catch (e) {} fuenteEventos = null; }
     ultimaRev = 0;
-    invalidarListas();
+    invalidarTodo();
   }
   function conectarEventos() {
     cerrarEventos();
@@ -324,7 +372,7 @@
     try {
       fuenteEventos = new EventSource(API + '/eventos?token=' + encodeURIComponent(sesion.token));
       fuenteEventos.addEventListener('cambio', function (ev) {
-        invalidarListas();
+        invalidarTodo();
         try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: ev.data || '' })); } catch (e) {}
       });
       ultimaRev = 0;
@@ -340,12 +388,11 @@
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
     return api('/recomendar', 'POST', {
       token: sesion.token, url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: item.tipo || 'pelicula'
-    });
+    }).then(function (r) { invalidarRecs(); return r; });
   }
 
   function obtenerRecomendadas() {
-    if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ recomendadas: [] });
-    return api('/recomendadas', 'GET', null, { token: sesion.token });
+    return recomendadasCacheadas();
   }
 
   function obtenerGuardados() {
@@ -369,6 +416,7 @@
           arr.splice(i, 1);
         }
         cacheListasTs = Date.now();
+        escribirDisco('annyplay.listas.', cacheListas);
       } else {
         invalidarListas();
       }

@@ -2707,13 +2707,9 @@ function pintarContinuar() {
     if (etiqueta) etiqueta.textContent = perfil ? (perfil.tipo === 'dueno' ? 'Tu cuenta' : perfil.nombre) : '';
     const guardadosUrls = {};
     (((d && d.listas) || {}).ver_despues || []).forEach(function (x) { guardadosUrls[x.url] = true; });
-    if (!items.length) {
-      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
-      pista.dataset.firma = '';
-      return;
-    }
+    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
-    if (pista.dataset.firma === firma && !fila.hidden) return;
+    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
     pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
@@ -2776,13 +2772,9 @@ function pintarRecomendadas() {
     const items = ((d && d.recomendadas) || []).filter(function (it) {
       return permitidos.indexOf(it.tipo) >= 0;
     });
-    if (!items.length) {
-      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
-      pista.dataset.firma = '';
-      return;
-    }
+    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
-    if (pista.dataset.firma === firma && !fila.hidden) return;
+    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
     pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
@@ -2833,19 +2825,14 @@ function pintarGuardados() {
   const cabGuard = $('#catCabecera');
   if (cabGuard && !cabGuard.hidden) { if (!fila.hidden) fila.hidden = true; return; }
   const sec = estado.seccionActual || 'tv';
-  const permitidos = tiposDeSeccionGeneral(sec);
   window.ApCuenta.guardados().then(function (lista) {
     if (sec !== estado.seccionActual) return;
     GUARDADOS_URLS = {};
     (lista || []).forEach(function (x) { if (x && x.url) GUARDADOS_URLS[x.url] = true; });
-    const items = (lista || []).filter(function (it) { return permitidos.indexOf(it.tipo || 'pelicula') >= 0; });
-    if (!items.length) {
-      if (!fila.hidden) { fila.hidden = true; pista.innerHTML = ''; }
-      pista.dataset.firma = '';
-      return;
-    }
+    const items = (lista || []).slice();
+    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
-    if (pista.dataset.firma === firma && !fila.hidden) return;
+    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
     pista.dataset.firma = firma;
     const frag = document.createDocumentFragment();
     items.slice(0, 15).forEach(function (it) {
