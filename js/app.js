@@ -443,9 +443,8 @@ function aplicarCategoriasSeccion(seccion, d) {
 
     if (carrusel && pista && seccion !== 'tv') {
       const destacadas = cats.slice(0, 18);
-      const doble = destacadas.concat(destacadas);
       const fragC = document.createDocumentFragment();
-      doble.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, abrir)); });
+      destacadas.forEach(function (c) { fragC.appendChild(tarjetaCategoria(c, abrir)); });
       pista.innerHTML = '';
       pista.appendChild(fragC);
       carrusel.hidden = false;
@@ -496,7 +495,7 @@ function iniciarCarrusel(caja) {
           else if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
         } catch (e) {}
         const dur = Math.max(18, dist / AUTO_PX);
-        const p = (((px + sl) % dist) + dist) % dist;
+        const p = Math.max(0, Math.min(1, (px + sl) / dist));
         pista.style.animation = 'none';
         void pista.offsetWidth;
         pista.style.animation = '';
@@ -550,16 +549,22 @@ function iniciarCarrusel(caja) {
   };
   caja.addEventListener('click', estado.carruselClickFn, true);
   const hijos = pista.children;
-  const mitadN = Math.floor(hijos.length / 2);
-  if (mitadN > 0 && hijos.length > mitadN) dist = hijos[mitadN].offsetLeft - hijos[0].offsetLeft;
+  const n = hijos.length;
+  if (n > 0) {
+    const izq = hijos[0].offsetLeft;
+    const fin = hijos[n - 1].offsetLeft + hijos[n - 1].offsetWidth;
+    dist = fin + izq - caja.clientWidth;
+  }
   pista.classList.remove('auto');
   pista.style.animation = '';
   pista.style.animationDelay = '';
   void pista.offsetWidth;
-  if (dist > caja.clientWidth + 8) {
+  if (dist > 8) {
     pista.style.setProperty('--carrusel-avance', dist.toFixed(2) + 'px');
     pista.style.setProperty('--carrusel-dur', Math.max(18, dist / AUTO_PX).toFixed(2) + 's');
     pista.classList.add('auto');
+  } else {
+    dist = 0;
   }
   caja.scrollLeft = 0;
   caja.classList.remove('carrusel-pausa');
