@@ -1813,12 +1813,14 @@ function pintarHeroTrailer(info) {
     };
     arte.classList.remove('sin-arte');
     arte.classList.add('con-trailer');
-    arte.innerHTML = '';
+    estado.heroSilencio = true;
+    arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
+      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.mudo + '</button>';
     const marco = document.createElement('iframe');
     marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
     marco.setAttribute('allowfullscreen', '');
     marco.src = urlTrailer(info.trailer, sitio, 'fondo', true);
-    arte.appendChild(marco);
+    arte.insertBefore(marco, arte.firstChild);
     const capa = document.createElement('button');
     capa.type = 'button';
     capa.className = 'trailer-capa';
@@ -1827,6 +1829,8 @@ function pintarHeroTrailer(info) {
       abrirCine(info.trailer, info.trailerNombre || 'Tráiler', sitio);
     });
     arte.appendChild(capa);
+    const botonSonido = arte.querySelector('#heroSonido');
+    if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
