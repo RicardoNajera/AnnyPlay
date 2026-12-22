@@ -283,6 +283,8 @@ main{min-height:calc(100vh - 62px)}
 .pl-aviso{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);z-index:3;padding:7px 13px;border-radius:999px;background:rgba(8,12,18,.88);border:1px solid rgba(56,189,248,.35);color:#dbeafe;font-size:.72rem;font-weight:700;backdrop-filter:blur(10px);white-space:nowrap;animation:plAvisoIn .25s ease}
 .pl-aviso[hidden]{display:none}
 @keyframes plAvisoIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.player.cargando.oculto .pl-ui{opacity:1}
+.player.cargando .pl-giro{opacity:1}
 .player.tv-player .pl-barra,.player.tv-player .pl-tiempo{display:none}
 .player.tv-player #plLike,.player.tv-player #plDislike,.player.tv-player #plAjustes{display:none}
 .player.tv-player .pl-acciones{margin-right:8px}

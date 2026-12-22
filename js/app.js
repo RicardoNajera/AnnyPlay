@@ -2388,9 +2388,9 @@ function intentosReproduccion(url) {
       if (hlsJs) meter('hls', urlM3u8(url));
     } else {
       if (hlsJs) meter('hls', urlM3u8(url));
+      if (mpegtsOk) meter('ts', url);
       meter('proxy', proxyUrl);
     }
-    if (mpegtsOk) meter('ts', url);
   }
   meter('directo', url);
   return lista;
@@ -2490,9 +2490,8 @@ function siguienteIntentoPlay(token) {
     video.removeEventListener('playing', listo);
     estado.playFallo = null;
     estado.intentoActual = null;
-    cont.classList.remove('cargando');
     limpiarMotorPlayback();
-    setTimeout(function () { siguienteIntentoPlay(token); }, 150);
+    setTimeout(function () { siguienteIntentoPlay(token); }, 120);
   };
   estado.playFallo = fallar;
   estado.playTimer = setTimeout(fallar, 15000);
@@ -2586,7 +2585,7 @@ function mostrarControles() {
   cont.classList.remove('oculto');
   if (temporizadorUi) clearTimeout(temporizadorUi);
   temporizadorUi = setTimeout(function () {
-    if (!$('#video').paused) cont.classList.add('oculto');
+    if (!$('#video').paused && !cont.classList.contains('cargando')) cont.classList.add('oculto');
   }, 3200);
 }
 
