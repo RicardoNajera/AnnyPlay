@@ -2363,9 +2363,11 @@ function intentosReproduccion(url) {
   const mpegtsOk = !!(window.mpegts && window.mpegts.isSupported());
   const esM3u8 = /\.m3u8(\?|$)/i.test(baja) || baja.indexOf('format=m3u8') >= 0;
   const esDirecto = /\.(mp4|m4v|webm|mkv|mov|mp3|aac|ogg|m4a|flac)(\?|$)/i.test(baja);
+  const proxyUrl = API + '/hls/playlist?url=' + encodeURIComponent(urlM3u8(url));
   if (esM3u8) {
     if (hlsJs) meter('hls', url);
     if (nativoHls || !hlsJs) meter('directo', url);
+    meter('proxy', proxyUrl);
     return lista;
   }
   if (esDirecto) {
@@ -2380,6 +2382,7 @@ function intentosReproduccion(url) {
     if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
     if (mpegtsOk) meter('ts', url);
   }
+  meter('proxy', proxyUrl);
   meter('directo', url);
   return lista;
 }
@@ -2406,7 +2409,7 @@ function crearCargadorHls() {
   class Cargador extends Base {
     load(context, config, callbacks) {
       const url = String((context && context.url) || '');
-      if (!/\.m3u8(\?|$)/i.test(url)) {
+      if (url.indexOf('/hls/playlist') >= 0 || !/\.m3u8(\?|$)/i.test(url)) {
         super.load(context, config, callbacks);
         return;
       }
@@ -2495,7 +2498,7 @@ function siguienteIntentoPlay(token) {
       if (p2 && p2.catch) p2.catch(function () { pintarBotonPlay(); mostrarControles(); });
     });
   };
-  if (it.tipo === 'hls') {
+  if (it.tipo === 'hls' || it.tipo === 'proxy') {
     if (window.Hls && window.Hls.isSupported()) {
       try {
         const CargadorHls = crearCargadorHls();
