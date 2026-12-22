@@ -1584,9 +1584,24 @@ function tmdbBuscar(titulo, anio) {
     const tipo = elegido.media_type === 'movie' ? 'movie' : 'tv';
     const ruta = '/' + tipo + '/' + elegido.id;
     rutaTitulo = ruta;
-    return tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos' }).then(function (d) {
+    return Promise.all([
+      tmdbGet(ruta, { append_to_response: 'credits,watch/providers,images,videos', include_video_language: 'es,en' }),
+      tmdbGet(ruta + '/videos', { include_video_language: 'es,en' })
+    ]).then(function (par) {
+      const d = par[0];
       if (!d) return null;
-      const videosBase = (d.videos && d.videos.results) ? d.videos.results : [];
+      const vistos = {};
+      const videosBase = [];
+      const juntar = function (lista) {
+        (lista || []).forEach(function (v) {
+          if (!v || !v.key || vistos[v.key]) return;
+          vistos[v.key] = 1;
+          videosBase.push(v);
+        });
+      };
+      juntar((d.videos && d.videos.results) || []);
+      juntar((par[1] && par[1].results) || []);
+      d.videos = { results: videosBase };
       const hayTrailer = videosBase.some(function (v) {
         return v && v.key && (v.site === 'YouTube' || v.site === 'Vimeo');
       });
@@ -1597,12 +1612,8 @@ function tmdbBuscar(titulo, anio) {
         const mezcla = Object.assign({}, d);
         if (faltaSinopsis && d2.overview) mezcla.overview = d2.overview;
         if (!hayTrailer) {
-          const videosEn = (d2.videos && d2.videos.results) ? d2.videos.results : [];
-          mezcla.videos = {
-            results: videosBase.concat(videosEn.filter(function (x) {
-              return !videosBase.some(function (y) { return y.key === x.key; });
-            }))
-          };
+          juntar((d2.videos && d2.videos.results) || []);
+          mezcla.videos = { results: videosBase };
         }
         return mezcla;
       });
@@ -1630,18 +1641,23 @@ function tmdbBuscar(titulo, anio) {
       else if (v.type === 'Teaser') puntos += 20;
       else if (v.type === 'Clip') puntos += 5;
       if (v.official) puntos += 20;
-      const idioma = String(v.iso_639_1 || '').toLowerCase();
+      const idioma = String(v.iso_639_1 || '').toLowerCase().slice(0, 2);
+      const nombreV = String(v.name || '');
+      const textoEs = /latino|latam|latinoam|m[eé]xico|latin|espa[ñn]ol|castellano/i.test(nombreV);
       if (idioma === 'es') puntos += 100;
+      else if (textoEs) puntos += 80;
       else if (idioma === 'en') puntos += 10;
-      if (idioma === 'es' && /latino|latam|latinoam|m[eé]xico|latin/i.test(String(v.name || ''))) puntos += 45;
+      if (idioma === 'es' && /latino|latam|latinoam|m[eé]xico|latin/i.test(nombreV)) puntos += 45;
       if (v.site === 'YouTube') puntos += 3;
       return { v: v, puntos: puntos };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
-    const enEspanol = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase() === 'es'; });
+    const enEspanol = candidatos.filter(function (c) {
+      return String(c.v.iso_639_1 || '').toLowerCase().slice(0, 2) === 'es' || c.puntos >= 80;
+    });
     if (enEspanol.length) {
       candidatos = enEspanol;
     } else {
-      const enIngles = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase() === 'en'; });
+      const enIngles = candidatos.filter(function (c) { return String(c.v.iso_639_1 || '').toLowerCase().slice(0, 2) === 'en'; });
       if (enIngles.length) candidatos = enIngles;
     }
     if (candidatos.length) {
@@ -1873,7 +1889,7 @@ function crearHeroYouTube(arte, clave) {
         videoId: clave,
         playerVars: {
           autoplay: 1, controls: 0, loop: 1, playlist: clave, playsinline: 1, rel: 0,
-          modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0, showinfo: 0
+          hl: 'es', cc_lang_pref: 'es', iv_load_policy: 3, disablekb: 1, fs: 0, cc_load_policy: 0
         },
         events: {
           onReady: function (ev) {
@@ -1988,12 +2004,12 @@ function urlTrailer(clave, sitio, modo, mudo) {
     return 'https://player.vimeo.com/video/' + encodeURIComponent(clave) + '?autoplay=1';
   }
   if (modo === 'fondo') {
-    return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
+    return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
       '?autoplay=1' + (mudo ? '&mute=1' : '') + '&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
-      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1';
+      '&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&hl=es&cc_lang_pref=es';
   }
-  return 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(clave) +
-    '?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1';
+  return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
+    '?autoplay=1&rel=0&playsinline=1&controls=1&hl=es&cc_lang_pref=es';
 }
 
 function pintarFondoTrailer(info) {
