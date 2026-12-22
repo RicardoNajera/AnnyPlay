@@ -3037,12 +3037,6 @@ function pintarRecomendadas() {
         pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
         wrapReac.appendChild(pill);
       });
-      if (!(it.reacciones || []).length) {
-        const nota = document.createElement('span');
-        nota.className = 'rec-nota';
-        nota.textContent = 'Sin reacciones aún';
-        wrapReac.appendChild(nota);
-      }
       const picker = document.createElement('div');
       picker.className = 'rec-picker';
       picker.hidden = true;
