@@ -2913,7 +2913,8 @@ function pintarRecomendadas() {
     });
     if (!items.length) items = todas.slice();
     if (!items.length) { guardarFilaCache(sec, 'rec', [], '', true, pista, fila); return; }
-    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
+    const yoNombre = ((window.ApCuenta.sesion() || {}).perfil || {}).nombre || 'Tú';
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.destinos || []).join('/') + '|' + yoNombre + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
     const mapaF = SECCION_FILAS[sec] || {};
     const snapF = mapaF['rec'];
     if (snapF && snapF.firma === firma) {
@@ -2935,7 +2936,7 @@ function pintarRecomendadas() {
           '<span class="rec-velo"></span>' +
           (!esMio ? '<span class="rec-reac-ico" title="Reaccionar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.3 14.6c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></span>' : '') +
           '<span class="rec-tipo">' + tipo + '</span>' +
-          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? ('Enviado a ' + escapar((it.destinos && it.destinos.length ? it.destinos.join(', ') : 'todos'))) : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
+          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + 'De ' + escapar(esMio ? yoNombre : (it.de || 'AnnyPlay')) + ' · Para ' + escapar(esMio ? ((it.destinos && it.destinos.length) ? it.destinos.join(', ') : 'todos') : yoNombre) + '</span>' +
         '</span>' +
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
@@ -2988,6 +2989,7 @@ function pintarRecomendadas() {
         });
         card.appendChild(guardar);
       }
+      const wrapReac = document.createElement('span');
       wrapReac.className = 'rec-reacs';
       (it.reacciones || []).forEach(function (rx) {
         const pill = document.createElement(esMio ? 'span' : 'button');
@@ -3154,6 +3156,7 @@ function iniciar() {
   });
   abrirSeccion('tv', true);
   pintarContinuar();
+  pintarRecomendadas();
   pintarGuardados();
   window.addEventListener('annyplay:perfil', function () { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); if (window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); });
   let refrescoPendiente = null;
