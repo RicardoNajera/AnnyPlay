@@ -3075,7 +3075,8 @@ function pintarGuardados() {
     if (sec !== estado.seccionActual) return;
     GUARDADOS_URLS = {};
     (lista || []).forEach(function (x) { if (x && x.url) GUARDADOS_URLS[x.url] = true; });
-    const items = (lista || []).slice();
+    const tipoSec = tipoDeSeccion(sec);
+    const items = (lista || []).filter(function (x) { return String((x && x.tipo) || 'pelicula').toLowerCase() === tipoSec; });
     if (!items.length) { guardarFilaCache(sec, 'guard', [], '', true, pista, fila); return; }
     const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || ''); }).join('~');
     const mapaF = SECCION_FILAS[sec] || {};
