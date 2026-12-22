@@ -2932,7 +2932,7 @@ function attachLongPress(el, card, onLong) {
       try { if (navigator.vibrate) navigator.vibrate(18); } catch (e) {}
       if (card) card.classList.add('acciones');
       if (onLong) onLong();
-    }, 2000);
+    }, 1000);
   });
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (n) { el.addEventListener(n, cancelar); });
   el.addEventListener('click', function (ev) {
