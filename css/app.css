@@ -649,3 +649,8 @@ html,body{overscroll-behavior:none}
 .rec-abrir.manteniendo .rec-art::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(90deg,#38bdf8,#22d3ee);transform-origin:left;animation:gqBar 1s linear forwards;z-index:3}
 @keyframes gqBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes gqVelo{from{opacity:0}to{opacity:1}}
+.det-hero-arte.con-trailer{aspect-ratio:16/9;cursor:default;border-color:rgba(255,255,255,.14)}
+.det-hero-arte.con-trailer::before,.det-hero-arte.con-trailer::after{display:none}
+.det-hero-arte.con-trailer > iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:auto;transform:none}
+.cine-top{background:none;justify-content:flex-end}
+.cine-titulo{display:none}

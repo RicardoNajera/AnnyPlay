@@ -1803,6 +1803,7 @@ function pintarHeroTrailer(info) {
   estado.heroPlayer = null;
   estado.heroListo = false;
   estado.trailerActual = null;
+  arte.classList.remove('limpio', 'listo', 'con-trailer');
   if (info && info.trailer) {
     const sitio = info.trailerSitio || 'youtube';
     estado.trailerActual = {
@@ -1810,47 +1811,14 @@ function pintarHeroTrailer(info) {
       titulo: info.trailerNombre || 'Tráiler',
       sitio: sitio
     };
-    estado.heroSilencio = false;
-    estado.heroDesmuteado = false;
-    arte.classList.remove('limpio', 'listo');
-    arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
-      '<button class="hero-ampliar" id="heroAmpliar" type="button" aria-label="Pantalla completa">' + ICO.ampliar + '</button>' +
-      '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.sonido + '</button>';
     arte.classList.remove('sin-arte');
-    if (sitio === 'youtube') {
-      crearHeroYouTube(arte, info.trailer);
-      const claveActual = info.trailer;
-      estado.timerHeroFallback = setTimeout(function () {
-        const t = estado.trailerActual;
-        if (!t || t.clave !== claveActual) return;
-        const cont = arte.querySelector('.hero-youtube');
-        const hayFrame = (cont && cont.querySelector('iframe')) || arte.querySelector(':scope > iframe');
-        if (!hayFrame) {
-          if (cont) cont.remove();
-          const marco = document.createElement('iframe');
-          marco.setAttribute('allow', 'autoplay; encrypted-media');
-          marco.tabIndex = -1;
-          marco.src = urlTrailer(claveActual, 'youtube', 'fondo', estado.heroSilencio);
-          arte.insertBefore(marco, arte.firstChild);
-        }
-      }, 2500);
-    } else {
-      const marco = document.createElement('iframe');
-      marco.setAttribute('allow', 'autoplay; encrypted-media');
-      marco.tabIndex = -1;
-      marco.src = urlTrailer(info.trailer, sitio, 'fondo', false);
-      arte.insertBefore(marco, arte.firstChild);
-    }
-    const botonSonido = arte.querySelector('#heroSonido');
-    if (botonSonido) botonSonido.addEventListener('click', alternarSonidoHero);
-    const botonAmpliar = arte.querySelector('#heroAmpliar');
-    if (botonAmpliar) {
-      botonAmpliar.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        ev.preventDefault();
-        abrirCineHero();
-      });
-    }
+    arte.classList.add('con-trailer');
+    arte.innerHTML = '';
+    const marco = document.createElement('iframe');
+    marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+    marco.setAttribute('allowfullscreen', '');
+    marco.src = urlTrailer(info.trailer, sitio, 'cine');
+    arte.appendChild(marco);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
@@ -3386,9 +3354,6 @@ function iniciar() {
   $('#plPlay').innerHTML = ICO.play;
   $('#cinePlay').innerHTML = ICO.pausa;
   $('#cineMute').innerHTML = ICO.sonido;
-  $('#detHeroArte').addEventListener('click', function () {
-    abrirCineHero();
-  });
   $('#cinePlay').addEventListener('click', function () {
     const p = estado.heroPlayer;
     if (!p || !estado.heroListo) return;
