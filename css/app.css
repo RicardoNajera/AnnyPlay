@@ -660,3 +660,7 @@ html,body{overscroll-behavior:none}
 .trailer-play svg{width:26px;height:26px;display:block}
 .cine-top{background:none;justify-content:flex-end}
 .cine-titulo{display:none}
+body.trailer-grande{overflow:hidden}
+body.trailer-grande .det-hero-arte,body.trailer-grande .det-hero-arte.con-trailer{position:fixed;inset:0;z-index:125;width:100%;height:100%;aspect-ratio:auto;border-radius:0;border:0;margin:0;background:#000;box-shadow:none;transform:none;cursor:default}
+body.trailer-grande .det-hero-arte::before,body.trailer-grande .det-hero-arte::after{display:none}
+body.trailer-grande .det-hero-arte > iframe{width:100%;height:100%}
