@@ -2936,7 +2936,7 @@ function pintarRecomendadas() {
           '<span class="rec-velo"></span>' +
           '<span class="rec-reac-ico" title="Reaccionar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.3 14.6c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></span>' +
           '<span class="rec-tipo">' + tipo + '</span>' +
-          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + 'De ' + escapar(esMio ? yoNombre : (it.de || 'AnnyPlay')) + ' · Para ' + escapar(esMio ? ((it.destinos && it.destinos.length) ? it.destinos.join(', ') : 'todos') : yoNombre) + '</span>' +
+          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + 'De ' + escapar(esMio ? yoNombre : (it.de || 'AnnyPlay')) + ' · Para ' + escapar((it.destinos && it.destinos.length) ? it.destinos.join(', ') : 'todos') + '</span>' +
         '</span>' +
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
