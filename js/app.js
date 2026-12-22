@@ -2785,7 +2785,11 @@ function abrirCompartirModal(item) {
       b.type = 'button';
       b.className = 'comp-emoji' + (e === '👍' ? ' on' : '');
       b.textContent = e;
-      b.addEventListener('click', function () { b.classList.toggle('on'); });
+      b.addEventListener('click', function () {
+        const em = $('#compEmojis');
+        if (em) em.querySelectorAll('.comp-emoji.on').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
       em.appendChild(b);
     });
   }
@@ -2801,8 +2805,8 @@ function cerrarCompartirModal() {
 function enviarCompartirModal() {
   if (!compartirPendiente) { cerrarCompartirModal(); return; }
   const sel = [];
-  document.querySelectorAll('#compEmojis .comp-emoji.on').forEach(function (b) { sel.push(b.textContent); });
-  if (!sel.length) sel.push('👍');
+  const activo = document.querySelector('#compEmojis .comp-emoji.on');
+  sel.push(activo ? activo.textContent : '👍');
   const item = compartirPendiente;
   cerrarCompartirModal();
   window.ApCuenta.recomendar({
@@ -2820,7 +2824,15 @@ function enviarCompartirModal() {
 
 function reaccionarCompartido(it, emoji, btn) {
   if (!window.ApCuenta || !window.ApCuenta.reaccionar) return;
-  if (btn) btn.classList.toggle('mio');
+  const card = btn && btn.closest ? btn.closest('.rec-card') : null;
+  if (card) {
+    const eraMio = btn.classList.contains('mio');
+    card.querySelectorAll('.rec-pill.mio').forEach(function (x) { x.classList.remove('mio', 'pop'); });
+    if (!eraMio) {
+      btn.classList.add('mio', 'pop');
+      setTimeout(function () { btn.classList.remove('pop'); }, 320);
+    }
+  }
   window.ApCuenta.reaccionar(it.id, emoji).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
 }
 
@@ -2856,6 +2868,7 @@ function pintarRecomendadas() {
         '<span class="rec-art">' +
           '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
+          (it.reaccion ? '<span class="rec-mood" title="Reacción al compartir">' + escapar(it.reaccion) + '</span>' : '') +
           '<span class="rec-tipo">' + tipo + '</span>' +
           '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? 'Enviado por ti' : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
         '</span>' +

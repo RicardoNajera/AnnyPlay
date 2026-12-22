@@ -386,6 +386,15 @@ button,a,.card,.tv-canal,.cont-card,.rec-abrir,.det-acc,.cat-tile,.tv-card,.tv-c
 .det-aviso[hidden]{display:none}
 .perfil-hist-item.quitando{opacity:0;transform:translateX(16px);transition:opacity .16s ease,transform .16s ease}
 .rec-de.mio{background:rgba(56,189,248,.75);color:#04121e}
+.rec-mood{position:absolute;left:6px;top:5px;z-index:2;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.92rem;background:rgba(8,12,18,.78);border:1px solid rgba(192,132,252,.55);box-shadow:0 4px 12px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.rec-pill{transition:transform .14s cubic-bezier(.2,.9,.3,1.4),background .15s,border-color .15s}
+.rec-pill:active{transform:scale(.9)}
+.rec-pill.pop{animation:pillPop .3s cubic-bezier(.2,.9,.3,1.5)}
+@keyframes pillPop{0%{transform:scale(.7)}55%{transform:scale(1.18)}100%{transform:scale(1)}}
+.rec-picker{animation:pickIn .18s ease both}
+@keyframes pickIn{from{opacity:0;transform:translateY(6px) scale(.96)}to{opacity:1;transform:none}}
+.rec-emoji{transition:transform .12s cubic-bezier(.2,.9,.3,1.5),background .15s;background:rgba(20,26,38,.7)}
+.rec-emoji:hover{transform:scale(1.22);background:rgba(192,132,252,.18)}
 .rec-pill.solo{cursor:default}
 .rec-nota{font-size:.55rem;color:#8b9bb4;font-style:italic}
 .comp-modal{position:fixed;inset:0;z-index:700;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(3,6,10,.76);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
