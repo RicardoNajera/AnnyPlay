@@ -492,7 +492,8 @@ function iniciarCarrusel(caja) {
         let px = 0;
         try {
           const m = getComputedStyle(pista).transform;
-          if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
+          if (m && m.indexOf('matrix3d') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[12]) || 0;
+          else if (m && m.indexOf('matrix') === 0) px = -parseFloat(m.slice(m.indexOf('(') + 1, -1).split(',')[4]) || 0;
         } catch (e) {}
         const dur = Math.max(18, dist / AUTO_PX);
         const p = (((px + sl) % dist) + dist) % dist;

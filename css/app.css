@@ -629,6 +629,7 @@ body.cine-hero .cine-cerrar{width:36px;height:36px;background:rgba(0,0,0,.35);bo
 .mic.voz-error{background:#7f1d1d;border-color:#ef4444;color:#fff}
 html,body{overscroll-behavior:none}
 .carrusel{overscroll-behavior-x:contain;scroll-behavior:auto}
+.carrusel-pista{padding:0 8%}
 .carrusel-pista.auto{animation:carruselAuto var(--carrusel-dur,40s) linear infinite;will-change:transform;backface-visibility:hidden}
 .carrusel.carrusel-pausa .carrusel-pista.auto{animation-play-state:paused}
 @keyframes carruselAuto{from{transform:translate3d(0,0,0)}to{transform:translate3d(calc(var(--carrusel-avance,0px) * -1),0,0)}}
