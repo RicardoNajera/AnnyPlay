@@ -1844,6 +1844,7 @@ function pintarHeroTrailer(info) {
   estado.trailerActual = null;
   arte.classList.remove('limpio', 'listo', 'con-trailer');
   document.body.classList.remove('trailer-grande');
+  if (estado.limpiaTrailer) { try { estado.limpiaTrailer(); } catch (e) {} estado.limpiaTrailer = null; }
   if (info && info.trailer) {
     const sitio = info.trailerSitio || 'youtube';
     estado.trailerActual = {
@@ -1856,9 +1857,47 @@ function pintarHeroTrailer(info) {
     estado.heroSilencio = true;
     arte.innerHTML = '<span class="mini-tag">TRÁILER</span>' +
       '<button class="hero-sonido" id="heroSonido" type="button" aria-label="Sonido">' + ICO.mudo + '</button>';
+    const espera = document.createElement('img');
+    espera.className = 'trailer-espera';
+    espera.alt = '';
+    if (sitio === 'youtube') {
+      espera.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(info.trailer) + '/hqdefault.jpg';
+    } else if (info.imagenes && info.imagenes.length) {
+      espera.src = info.imagenes[0];
+    }
+    espera.onerror = function () {
+      espera.onerror = null;
+      espera.src = (info.imagenes && info.imagenes[0]) || placeholder(info.trailerNombre || 'Tráiler');
+    };
+    arte.insertBefore(espera, arte.firstChild);
     const marco = document.createElement('iframe');
     marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
     marco.setAttribute('allowfullscreen', '');
+    let listo = false;
+    let tFallo = null;
+    let tCarga = null;
+    const revelar = function () {
+      if (listo) return;
+      listo = true;
+      if (tFallo) { clearTimeout(tFallo); tFallo = null; }
+      if (tCarga) { clearTimeout(tCarga); tCarga = null; }
+      marco.classList.add('listo');
+    };
+    const enMensaje = function (ev) {
+      if (!marco.contentWindow || ev.source !== marco.contentWindow) return;
+      revelar();
+    };
+    window.addEventListener('message', enMensaje);
+    estado.limpiaTrailer = function () {
+      window.removeEventListener('message', enMensaje);
+      if (tFallo) { clearTimeout(tFallo); tFallo = null; }
+      if (tCarga) { clearTimeout(tCarga); tCarga = null; }
+    };
+    tFallo = setTimeout(revelar, 8000);
+    marco.addEventListener('load', function () {
+      if (tCarga) clearTimeout(tCarga);
+      tCarga = setTimeout(revelar, 900);
+    });
     marco.src = urlTrailer(info.trailer, sitio, 'cine', true);
     arte.insertBefore(marco, arte.firstChild);
     const capa = document.createElement('button');
