@@ -1814,32 +1814,19 @@ function pintarHeroTrailer(info) {
     arte.classList.remove('sin-arte');
     arte.classList.add('con-trailer');
     arte.innerHTML = '';
-    const boton = document.createElement('button');
-    boton.type = 'button';
-    boton.className = 'trailer-preview';
-    boton.setAttribute('aria-label', 'Ver tráiler');
-    const mini = document.createElement('img');
-    mini.alt = '';
-    mini.loading = 'lazy';
-    mini.decoding = 'async';
-    if (sitio === 'youtube') {
-      mini.src = 'https://i.ytimg.com/vi/' + encodeURIComponent(info.trailer) + '/hqdefault.jpg';
-    } else if (info.imagenes && info.imagenes.length) {
-      mini.src = info.imagenes[0];
-    }
-    mini.onerror = function () {
-      mini.onerror = null;
-      mini.src = (info.imagenes && info.imagenes[0]) || placeholder(info.trailerNombre || 'Tráiler');
-    };
-    boton.appendChild(mini);
-    const capa = document.createElement('span');
-    capa.className = 'trailer-play';
-    capa.innerHTML = ICO.play;
-    boton.appendChild(capa);
-    boton.addEventListener('click', function () {
+    const marco = document.createElement('iframe');
+    marco.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture; fullscreen');
+    marco.setAttribute('allowfullscreen', '');
+    marco.src = urlTrailer(info.trailer, sitio, 'fondo', true);
+    arte.appendChild(marco);
+    const capa = document.createElement('button');
+    capa.type = 'button';
+    capa.className = 'trailer-capa';
+    capa.setAttribute('aria-label', 'Ver tráiler');
+    capa.addEventListener('click', function () {
       abrirCine(info.trailer, info.trailerNombre || 'Tráiler', sitio);
     });
-    arte.appendChild(boton);
+    arte.appendChild(capa);
   } else if (info && info.imagenes && info.imagenes.length) {
     arte.innerHTML = '<img src="' + escapar(info.imagenes[0]) + '" alt="">';
     arte.classList.remove('sin-arte');
@@ -1995,7 +1982,7 @@ function urlTrailer(clave, sitio, modo, mudo) {
   if (modo === 'fondo') {
     return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
       '?autoplay=1' + (mudo ? '&mute=1' : '') + '&controls=0&loop=1&playlist=' + encodeURIComponent(clave) +
-      '&rel=0&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&hl=es&cc_lang_pref=es';
+      '&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&disablekb=1&fs=0&cc_load_policy=0&enablejsapi=1&hl=es&cc_lang_pref=es';
   }
   return 'https://www.youtube.com/embed/' + encodeURIComponent(clave) +
     '?autoplay=1&rel=0&playsinline=1&controls=1&hl=es&cc_lang_pref=es';
