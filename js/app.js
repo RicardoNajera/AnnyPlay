@@ -2934,7 +2934,7 @@ function pintarRecomendadas() {
         '<span class="rec-art">' +
           '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
           '<span class="rec-velo"></span>' +
-          (!esMio ? '<span class="rec-reac-ico" title="Reaccionar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.3 14.6c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></span>' : '') +
+          '<span class="rec-reac-ico" title="Reaccionar"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M8.3 14.6c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/></svg></span>' +
           '<span class="rec-tipo">' + tipo + '</span>' +
           '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + 'De ' + escapar(esMio ? yoNombre : (it.de || 'AnnyPlay')) + ' · Para ' + escapar(esMio ? ((it.destinos && it.destinos.length) ? it.destinos.join(', ') : 'todos') : yoNombre) + '</span>' +
         '</span>' +
@@ -2992,44 +2992,41 @@ function pintarRecomendadas() {
       const wrapReac = document.createElement('span');
       wrapReac.className = 'rec-reacs';
       (it.reacciones || []).forEach(function (rx) {
-        const pill = document.createElement(esMio ? 'span' : 'button');
-        if (!esMio) pill.type = 'button';
-        pill.className = 'rec-pill' + (rx.mio ? ' mio' : '') + (esMio ? ' solo' : '');
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'rec-pill' + (rx.mio ? ' mio' : '');
         pill.innerHTML = escapar(rx.emoji) + ' <b>' + escapar(rx.total) + '</b>';
         const nombres = (rx.nombres || []).join(', ');
         pill.title = nombres || (rx.mio ? 'Tú' : '');
-        if (!esMio) pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
+        pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
         wrapReac.appendChild(pill);
       });
-      if (esMio && !(it.reacciones || []).length) {
+      if (!(it.reacciones || []).length) {
         const nota = document.createElement('span');
         nota.className = 'rec-nota';
         nota.textContent = 'Sin reacciones aún';
         wrapReac.appendChild(nota);
       }
-      let picker = null;
-      if (!esMio) {
-        picker = document.createElement('div');
-        picker.className = 'rec-picker';
-        picker.hidden = true;
-        EMOJIS_COMP.forEach(function (em) {
-          const eb = document.createElement('button');
-          eb.type = 'button';
-          eb.className = 'rec-emoji';
-          eb.textContent = em;
-          eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
-          picker.appendChild(eb);
+      const picker = document.createElement('div');
+      picker.className = 'rec-picker';
+      picker.hidden = true;
+      EMOJIS_COMP.forEach(function (em) {
+        const eb = document.createElement('button');
+        eb.type = 'button';
+        eb.className = 'rec-emoji';
+        eb.textContent = em;
+        eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
+        picker.appendChild(eb);
+      });
+      const ico = abrir.querySelector('.rec-reac-ico');
+      if (ico) {
+        ico.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          picker.hidden = !picker.hidden;
         });
-        const ico = abrir.querySelector('.rec-reac-ico');
-        if (ico) {
-          ico.addEventListener('click', function (ev) {
-            ev.stopPropagation();
-            picker.hidden = !picker.hidden;
-          });
-        }
       }
       card.appendChild(wrapReac);
-      if (picker) card.appendChild(picker);
+      card.appendChild(picker);
       frag.appendChild(card);
     });
     const nodosFila = [];
