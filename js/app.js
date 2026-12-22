@@ -2364,10 +2364,12 @@ function intentosReproduccion(url) {
   const esM3u8 = /\.m3u8(\?|$)/i.test(baja) || baja.indexOf('format=m3u8') >= 0;
   const esDirecto = /\.(mp4|m4v|webm|mkv|mov|mp3|aac|ogg|m4a|flac)(\?|$)/i.test(baja);
   const proxyUrl = API + '/hls/playlist?url=' + encodeURIComponent(urlM3u8(url));
+  const esSafari = /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent || '');
   if (esM3u8) {
+    if (esSafari) meter('proxy', proxyUrl);
     if (hlsJs) meter('hls', url);
-    if (nativoHls || !hlsJs) meter('directo', url);
-    meter('proxy', proxyUrl);
+    if (!esSafari) meter('proxy', proxyUrl);
+    if (!hlsJs && nativoHls) meter('directo', url);
     return lista;
   }
   if (esDirecto) {
@@ -2377,12 +2379,19 @@ function intentosReproduccion(url) {
   }
   if (/\.ts(\?|$)/i.test(baja)) {
     if (mpegtsOk) meter('ts', url);
-    if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
+    if (esSafari) meter('proxy', proxyUrl);
+    if (hlsJs) meter('hls', urlM3u8(url));
+    if (!esSafari) meter('proxy', proxyUrl);
   } else {
-    if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
+    if (esSafari) {
+      meter('proxy', proxyUrl);
+      if (hlsJs) meter('hls', urlM3u8(url));
+    } else {
+      if (hlsJs) meter('hls', urlM3u8(url));
+      meter('proxy', proxyUrl);
+    }
     if (mpegtsOk) meter('ts', url);
   }
-  meter('proxy', proxyUrl);
   meter('directo', url);
   return lista;
 }
@@ -2507,9 +2516,9 @@ function siguienteIntentoPlay(token) {
           lowLatencyMode: true,
           backBufferLength: 30,
           maxBufferLength: 30,
-          manifestLoadingTimeOut: 8000,
+          manifestLoadingTimeOut: 6000,
           manifestLoadingMaxRetry: 1,
-          levelLoadingTimeOut: 8000,
+          levelLoadingTimeOut: 6000,
           levelLoadingMaxRetry: 1,
           fragLoadingTimeOut: 14000,
           fragLoadingMaxRetry: 2,
