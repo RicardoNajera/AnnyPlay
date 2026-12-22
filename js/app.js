@@ -1432,7 +1432,7 @@ function prepararAsistente() {
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (!$('#cine').hidden) { cerrarCine(); return; }
-    if (document.body.classList.contains('trailer-grande')) { document.body.classList.remove('trailer-grande'); return; }
+    if (document.body.classList.contains('trailer-grande')) { document.body.classList.remove('trailer-grande'); if (!estado.heroSilencio) alternarSonidoHero(); return; }
     if (asistenteVisible()) cerrarAsistente();
   });
 }
@@ -1828,7 +1828,9 @@ function pintarHeroTrailer(info) {
     capa.className = 'trailer-capa';
     capa.setAttribute('aria-label', 'Ver tráiler');
     capa.addEventListener('click', function () {
-      document.body.classList.toggle('trailer-grande');
+      const grande = document.body.classList.toggle('trailer-grande');
+      if (grande) { if (estado.heroSilencio) alternarSonidoHero(); }
+      else { if (!estado.heroSilencio) alternarSonidoHero(); }
     });
     arte.appendChild(capa);
     const botonSonido = arte.querySelector('#heroSonido');
