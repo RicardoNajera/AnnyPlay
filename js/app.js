@@ -2373,10 +2373,69 @@ function intentosReproduccion(url) {
     if (hlsJs) meter('hls', url);
     return lista;
   }
-  if (mpegtsOk) meter('ts', url);
-  if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
+  if (/\.ts(\?|$)/i.test(baja)) {
+    if (mpegtsOk) meter('ts', url);
+    if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
+  } else {
+    if (hlsJs || nativoHls) meter('hls', urlM3u8(url));
+    if (mpegtsOk) meter('ts', url);
+  }
   meter('directo', url);
   return lista;
+}
+
+function reescribirM3u8(texto, urlFinal) {
+  let u = null;
+  try { u = new URL(urlFinal); } catch (e) { return texto; }
+  const token = u.search || '';
+  const lineas = String(texto || '').split(/\r?\n/);
+  for (let i = 0; i < lineas.length; i++) {
+    const l = lineas[i].trim();
+    if (!l || l.charAt(0) === '#') continue;
+    let abs = null;
+    try { abs = new URL(l, urlFinal); } catch (e) { continue; }
+    if (!abs.search && token) abs.search = token;
+    lineas[i] = abs.toString();
+  }
+  return lineas.join('\n');
+}
+
+function crearCargadorHls() {
+  if (!window.Hls || !window.Hls.DefaultConfig || !window.Hls.DefaultConfig.loader) return null;
+  const Base = window.Hls.DefaultConfig.loader;
+  function Cargador(config) { Base.call(this, config); }
+  Cargador.prototype = Object.create(Base.prototype);
+  Cargador.prototype.constructor = Cargador;
+  Cargador.prototype.load = function (context, config, callbacks) {
+    const url = String((context && context.url) || '');
+    if (!/\.m3u8(\?|$)/i.test(url)) {
+      Base.prototype.load.call(this, context, config, callbacks);
+      return;
+    }
+    const stats = { aborted: false, loaded: 0, total: 0, retry: 0, trequest: performance.now(), tfirst: 0, tload: 0 };
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    this.context = context;
+    this.stats = stats;
+    const self = this;
+    if (ctrl) this.abort = function () { try { ctrl.abort(); } catch (e) {} };
+    fetch(url, { signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text().then(function (t) { return { t: t, u: r.url || url }; });
+      })
+      .then(function (res) {
+        const texto = reescribirM3u8(res.t, res.u);
+        stats.tfirst = stats.tload = performance.now();
+        stats.loaded = stats.total = texto.length;
+        callbacks.onSuccess({ url: res.u, data: texto }, stats, context, null);
+      })
+      .catch(function (e) {
+        if (stats.aborted) return;
+        stats.tload = performance.now();
+        callbacks.onError({ code: 0, text: String((e && e.message) || e) }, context, null, stats);
+      });
+  };
+  return Cargador;
 }
 
 function reproducirConCadena(url, inicio) {
@@ -2446,7 +2505,8 @@ function siguienteIntentoPlay(token) {
           levelLoadingTimeOut: 8000,
           levelLoadingMaxRetry: 1,
           fragLoadingTimeOut: 14000,
-          fragLoadingMaxRetry: 2
+          fragLoadingMaxRetry: 2,
+          loader: crearCargadorHls() || undefined
         });
         estado.hls.on(window.Hls.Events.MANIFEST_PARSED, function (evt, data) {
           if (token !== estado.playToken) return;
