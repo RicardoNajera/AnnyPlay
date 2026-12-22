@@ -2498,6 +2498,7 @@ function siguienteIntentoPlay(token) {
   if (it.tipo === 'hls') {
     if (window.Hls && window.Hls.isSupported()) {
       try {
+        const CargadorHls = crearCargadorHls();
         estado.hls = new window.Hls({
           enableWorker: true,
           lowLatencyMode: true,
@@ -2509,7 +2510,8 @@ function siguienteIntentoPlay(token) {
           levelLoadingMaxRetry: 1,
           fragLoadingTimeOut: 14000,
           fragLoadingMaxRetry: 2,
-          loader: crearCargadorHls() || undefined
+          loader: CargadorHls || undefined,
+          pLoader: CargadorHls || undefined
         });
         estado.hls.on(window.Hls.Events.MANIFEST_PARSED, function (evt, data) {
           if (token !== estado.playToken) return;
