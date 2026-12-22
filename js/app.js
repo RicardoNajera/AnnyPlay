@@ -2773,6 +2773,22 @@ function pintarContinuar() {
           pintarGuardados();
         }).catch(function () {});
       });
+      attachLongPress(card.querySelector('.cont-abrir'), card);
+      const quitarCont = document.createElement('button');
+      quitarCont.type = 'button';
+      quitarCont.className = 'mini-guardar rec-borrar';
+      quitarCont.title = 'Quitar de continuar';
+      quitarCont.innerHTML = ICO_ACC.eliminar;
+      quitarCont.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (quitarCont.disabled) return;
+        quitarCont.disabled = true;
+        card.classList.add('quitando');
+        setTimeout(function () { card.remove(); }, 160);
+        if (!window.ApCuenta || !window.ApCuenta.eliminarHistorial) return;
+        window.ApCuenta.eliminarHistorial(it.url).then(function () { pintarContinuar(); }).catch(function () { pintarContinuar(); });
+      });
+      card.appendChild(quitarCont);
       frag.appendChild(card);
     });
     const nodosFila = [];
@@ -2879,7 +2895,7 @@ function reaccionarCompartido(it, emoji, btn) {
 }
 
 function ocultarBasuras() {
-  document.querySelectorAll('.rec-card.acciones').forEach(function (c) { c.classList.remove('acciones'); });
+  document.querySelectorAll('.rec-card.acciones, .cont-card.acciones').forEach(function (c) { c.classList.remove('acciones'); });
 }
 
 function attachLongPress(el, card, onLong) {
@@ -3195,7 +3211,7 @@ function iniciar() {
   $('#catVolver').addEventListener('click', function () { retroceder('categoria', function () { verCategoriasSeccion(estado.seccionActual); }); });
   document.addEventListener('pointerdown', function (ev) {
     const t = ev.target;
-    if (t && t.closest && (t.closest('.rec-borrar') || t.closest('.rec-card.acciones'))) return;
+    if (t && t.closest && (t.closest('.rec-borrar') || t.closest('.acciones'))) return;
     ocultarBasuras();
   }, true);
   const salirNoBtn = $('#salirNo');
