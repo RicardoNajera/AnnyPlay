@@ -893,10 +893,25 @@ function tituloLimpioPaquete(texto) {
     .trim();
 }
 
+function mostrarCargaFicha() {
+  const d = $('#detalle');
+  if (!d) return;
+  d.classList.remove('lista');
+  d.classList.add('cargando');
+}
+
+function quitarCargaFicha() {
+  const d = $('#detalle');
+  if (!d || !d.classList.contains('cargando')) return;
+  d.classList.remove('cargando');
+  d.classList.add('lista');
+}
+
 function abrirFichaPaquete(item, sinHist) {
   if (!item) return;
   if (!sinHist) empujarEstado({ vista: 'ficha' });
   cerrarDetalle();
+  mostrarCargaFicha();
   const token = ++estado.fichaToken;
   const titulo = item.titulo || '';
   const anio = anioDeTitulo(titulo);
@@ -930,9 +945,15 @@ function abrirFichaPaquete(item, sinHist) {
     if (token !== estado.fichaToken) return;
     if (!info) {
       pintarTmdb(null);
+      quitarCargaFicha();
       return;
     }
     pintarTmdb(info);
+    if (!info.trailer) quitarCargaFicha();
+  }).catch(function () {
+    if (token !== estado.fichaToken) return;
+    pintarTmdb(null);
+    quitarCargaFicha();
   });
 
   if (esSerie) {
@@ -1882,6 +1903,7 @@ function pintarHeroTrailer(info) {
       if (tFallo) { clearTimeout(tFallo); tFallo = null; }
       if (tCarga) { clearTimeout(tCarga); tCarga = null; }
       marco.classList.add('listo');
+      quitarCargaFicha();
     };
     const enMensaje = function (ev) {
       if (!marco.contentWindow || ev.source !== marco.contentWindow) return;
@@ -2221,12 +2243,14 @@ function abrirFicha(res) {
   $('#detTemporadas').innerHTML = '';
   $('#detTmdb').innerHTML = '<div class="det-cargando">Cargando ficha…</div>';
   pintarHeroTrailer(null);
+  mostrarCargaFicha();
   $('#detalle').hidden = false;
 
   tmdbBuscar(res.titulo, res.anio).then(function (info) {
     if (token !== estado.fichaToken) return;
     pintarTmdb(info);
-  });
+    if (!info || !info.trailer) quitarCargaFicha();
+  }).catch(function () { if (token === estado.fichaToken) quitarCargaFicha(); });
 
   fetch(url).then(function (r) { return r.json(); }).then(function (datos) {
     if (token !== estado.fichaToken) return;
@@ -2282,7 +2306,8 @@ function cerrarDetalle() {
   if (acc) { acc.hidden = true; acc.innerHTML = ''; }
   estado.itemActual = null;
   cerrarCine();
-  $('#detalle').hidden = true;
+  const det = $('#detalle');
+  if (det) { det.hidden = true; det.classList.remove('cargando', 'lista'); }
   $('#detTmdb').innerHTML = '';
   cerrarFondoTrailer();
   pintarHeroTrailer(null);
