@@ -627,6 +627,12 @@ body.cine-hero .cine-cerrar{width:36px;height:36px;background:rgba(0,0,0,.35);bo
 @keyframes vozGiro{to{transform:rotate(360deg)}}
 .mic.voz-listo{background:#064e3b;border-color:#34d399;color:#a7f3d0}
 .mic.voz-error{background:#7f1d1d;border-color:#ef4444;color:#fff}
+html,body{overscroll-behavior:none}
+.carrusel{overscroll-behavior:none;scroll-behavior:auto}
+.carrusel-pista.auto{animation:carruselAuto var(--carrusel-dur,40s) linear infinite;will-change:transform;backface-visibility:hidden}
+.carrusel.carrusel-pausa .carrusel-pista.auto{animation-play-state:paused}
+@keyframes carruselAuto{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+.cont-pista{overscroll-behavior:none;scroll-behavior:auto;contain:layout paint}
 .rec-card{position:relative}
 .rec-borrar{opacity:0;transform:scale(.82);pointer-events:none;transition:opacity .16s,transform .16s;z-index:4;color:#fca5a5;border-color:rgba(248,113,113,.5)}
 .rec-card.acciones .rec-borrar{opacity:1;transform:none;pointer-events:auto}
