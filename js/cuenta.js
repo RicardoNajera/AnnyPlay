@@ -691,8 +691,17 @@
       bd.className = 'ph-del';
       bd.textContent = '✕';
       bd.title = 'Quitar';
-      bd.addEventListener('click', function () {
-        opciones.borrar().then(function () { abrirPerfil(); }).catch(function () {});
+      bd.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (bd.disabled) return;
+        bd.disabled = true;
+        opciones.borrar().then(function () {
+          invalidarListas();
+          invalidarRecs();
+          it.classList.add('quitando');
+          setTimeout(function () { it.remove(); }, 170);
+          try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'sync' })); } catch (e) {}
+        }).catch(function () { bd.disabled = false; });
       });
       it.appendChild(bd);
     }
