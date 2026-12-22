@@ -828,9 +828,14 @@ function pintarAccionesFicha(item) {
     caja.hidden = true;
     caja.innerHTML = '';
     estado.itemActual = null;
+    estado.fichaPlay = null;
     return;
   }
   estado.itemActual = item;
+  estado.fichaPlay = null;
+  if (String(item.url).indexOf('serie:') !== 0) {
+    estado.fichaPlay = function () { reproducir(item.url, item.titulo || '', 0, item.caratula || ''); };
+  }
   caja.hidden = false;
   caja.innerHTML = '';
   const botones = {};
@@ -930,6 +935,11 @@ function abrirFichaPaquete(item, sinHist) {
     pintarTmdb(info);
   });
 
+  if (esSerie) {
+    const t0 = (item.temporadas || [])[0];
+    const ep0 = ((t0 && t0.episodios) || []).filter(function (e) { return e && e.stream_url; })[0];
+    estado.fichaPlay = ep0 ? function () { reproducir(ep0.stream_url, ep0.titulo || titulo, 0, item.caratula || ''); } : null;
+  }
   if (esSerie && item.temporadas.length) {
     item.temporadas.forEach(function (t) {
       const det = document.createElement('details');
@@ -1763,13 +1773,19 @@ function pintarTmdb(info) {
   if (linea.length) html += '<div class="tmdb-linea">' + linea.join(' · ') + '</div>';
   if (info.sinopsis) html += '<p class="tmdb-sinopsis">' + escapar(info.sinopsis) + '</p>';
 
-  if (info.plataforma) {
-    html += '<div class="plat-hero" style="--pc:' + escapar(info.plataforma.color) + '">' +
-      '<span class="plat-hero-tag">MÁS POPULAR EN</span>' +
-      '<span class="plat-hero-info">' +
-      (info.plataforma.logo ? '<img class="plat-hero-logo" src="' + escapar(info.plataforma.logo) + '" alt="">' : '') +
-      '<span class="plat-hero-nombre">' + escapar(info.plataforma.nombre) + '</span>' +
+  const hayPlay = typeof estado.fichaPlay === 'function';
+  if (info.plataforma || hayPlay) {
+    html += '<div class="plat-hero" style="--pc:' + escapar(info.plataforma ? info.plataforma.color : '#38bdf8') + '">' +
+      '<span class="plat-hero-izq">' +
+      (info.plataforma ? (
+        '<span class="plat-hero-tag">MÁS POPULAR EN</span>' +
+        '<span class="plat-hero-info">' +
+        (info.plataforma.logo ? '<img class="plat-hero-logo" src="' + escapar(info.plataforma.logo) + '" alt="">' : '') +
+        '<span class="plat-hero-nombre">' + escapar(info.plataforma.nombre) + '</span>' +
+        '</span>'
+      ) : '<span class="plat-hero-tag">DISPONIBLE</span>') +
       '</span>' +
+      (hayPlay ? '<button type="button" class="plat-hero-play" id="platHeroPlay">' + ICO.play + '<span>Reproducir</span></button>' : '') +
       '</div>';
   }
 
@@ -1805,6 +1821,10 @@ function pintarTmdb(info) {
 
   caja.innerHTML = html;
 
+  const botonPlay = caja.querySelector('#platHeroPlay');
+  if (botonPlay && typeof estado.fichaPlay === 'function') {
+    botonPlay.addEventListener('click', function () { estado.fichaPlay(); });
+  }
   const botonTrailer = caja.querySelector('#miniTrailer');
   if (botonTrailer && info.trailer) {
     botonTrailer.addEventListener('click', function () {
