@@ -2703,6 +2703,25 @@ function restaurarFilasSeccion(sec) {
   });
 }
 
+function esVistaFicha() {
+  return estado.seccionActual === 'peliculas' || estado.seccionActual === 'series';
+}
+
+function abrirFichaItem(it) {
+  if (!it || !it.titulo) return false;
+  if (it.tipo === 'tv') return false;
+  const esSerie = it.tipo === 'serie' || String(it.url || '').indexOf('serie:') === 0;
+  const stream = String(it.url || '').indexOf('serie:') === 0 ? '' : (it.stream_url || it.url || '');
+  abrirFichaPaquete({
+    id: it.titulo,
+    titulo: it.titulo,
+    caratula: it.caratula || '',
+    stream_url: esSerie ? '' : stream,
+    temporadas: esSerie ? [] : undefined
+  });
+  return true;
+}
+
 function pintarContinuar() {
   const fila = $('#contFila');
   const pista = $('#contPista');
@@ -2762,6 +2781,7 @@ function pintarContinuar() {
       const img = card.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
       card.querySelector('.cont-abrir').addEventListener('click', function () {
+        if (esVistaFicha() && abrirFichaItem(it)) return;
         reproducir(it.stream_url || it.url, it.titulo, esTv ? 0 : pos, it.caratula || '');
       });
       const bGuardar = card.querySelector('.mini-guardar');
@@ -2972,7 +2992,10 @@ function pintarRecomendadas() {
         '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
       const img = abrir.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
-      abrir.addEventListener('click', function () { reproducir(it.url, it.titulo, 0, it.caratula || ''); });
+      abrir.addEventListener('click', function () {
+        if (esVistaFicha() && abrirFichaItem(it)) return;
+        reproducir(it.url, it.titulo, 0, it.caratula || '');
+      });
       const guardar = document.createElement('button');
       guardar.type = 'button';
       guardar.className = 'mini-guardar';
@@ -3088,6 +3111,7 @@ function pintarGuardados() {
       const img = abrir.querySelector('img');
       if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
       abrir.addEventListener('click', function () {
+        if (esVistaFicha() && abrirFichaItem(it)) return;
         if (String(it.url || '').indexOf('serie:') === 0) { mostrarAvisoDetalle('Serie guardada en tu perfil'); return; }
         reproducir(it.url, it.titulo, 0, it.caratula || '');
       });
