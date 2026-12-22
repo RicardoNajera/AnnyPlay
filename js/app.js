@@ -325,6 +325,7 @@ function verCategoriasSeccion(seccion) {
   estado.paqItems = [];
   if (estado.vistaBuscar) return;
   pintarContinuar();
+  pintarRecomendadas();
   pintarGuardados();
   if (estado.paqSecciones && (Date.now() - estado.paqTs) < 300000) {
     aplicarCategoriasSeccion(seccion, estado.paqSecciones);
@@ -709,6 +710,7 @@ function verCategoriaSeccion(seccion, cat, sinHist) {
   if (!sinHist) empujarEstado({ vista: 'categoria', seccion: seccion, catId: cat.id, catNombre: cat.nombre || cat.id });
   cortarPaquete();
   const cf = $('#contFila'); if (cf) cf.hidden = true;
+  const rf = $('#recFila'); if (rf) rf.hidden = true;
   const gf = $('#guardFila'); if (gf) gf.hidden = true;
   const hero = $('#seccionHero'); if (hero) hero.hidden = true;
   const carrusel = $('#seccionCarrusel'); if (carrusel) carrusel.hidden = true;
@@ -842,6 +844,16 @@ function pintarAccionesFicha(item) {
     }).catch(function () {});
   });
   caja.appendChild(bDel);
+  const bShare = document.createElement('button');
+  bShare.type = 'button';
+  bShare.className = 'det-acc compartir';
+  bShare.title = 'Compartir';
+  bShare.innerHTML = ICO_ACC.compartir;
+  bShare.addEventListener('click', function () {
+    const tipo = item.tipo === 'tv' ? 'tv' : (item.tipo === 'serie' ? 'serie' : 'pelicula');
+    abrirCompartirModal({ url: item.url, titulo: item.titulo || '', caratula: item.caratula || '', tipo: tipo });
+  });
+  caja.appendChild(bShare);
   if (window.ApCuenta && window.ApCuenta.listasDe) {
     window.ApCuenta.listasDe(item.url).then(function (e) {
       Object.keys(botones).forEach(function (k) {
@@ -2740,6 +2752,224 @@ function pintarContinuar() {
   }).catch(function () { fila.hidden = true; });
 }
 
+function tiposCompartidosDeSeccion(sec) {
+  if (sec === 'peliculas') return ['pelicula'];
+  if (sec === 'series') return ['serie'];
+  if (sec === 'tv' || sec === 'tv_en_vivo') return ['tv'];
+  return [];
+}
+
+const EMOJIS_COMP = ['👍', '❤️', '😂', '😮', '😢', '😡', '🔥', '👏'];
+let compartirPendiente = null;
+
+function abrirCompartirModal(item) {
+  if (!item || !item.url) return;
+  if (!window.ApCuenta || !window.ApCuenta.sesion || !window.ApCuenta.sesion()) {
+    mostrarAvisoDetalle('Inicia sesión para compartir');
+    return;
+  }
+  const m = $('#compartirModal');
+  if (!m) return;
+  compartirPendiente = item;
+  const caja = $('#compItem');
+  if (caja) {
+    caja.innerHTML = '<img loading="lazy" decoding="async" alt="" src="' + escapar(item.caratula || placeholder(item.titulo || '')) + '"><b>' + escapar(item.titulo || 'Sin título') + '</b>';
+    const im = caja.querySelector('img');
+    if (im) im.onerror = function () { im.onerror = null; im.src = placeholder(item.titulo || ''); };
+  }
+  const em = $('#compEmojis');
+  if (em) {
+    em.innerHTML = '';
+    EMOJIS_COMP.forEach(function (e) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'comp-emoji' + (e === '👍' ? ' on' : '');
+      b.textContent = e;
+      b.addEventListener('click', function () {
+        const em = $('#compEmojis');
+        if (em) em.querySelectorAll('.comp-emoji.on').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+      });
+      em.appendChild(b);
+    });
+  }
+  m.hidden = false;
+}
+
+function cerrarCompartirModal() {
+  const m = $('#compartirModal');
+  if (m) m.hidden = true;
+  compartirPendiente = null;
+}
+
+function enviarCompartirModal() {
+  if (!compartirPendiente) { cerrarCompartirModal(); return; }
+  const sel = [];
+  const activo = document.querySelector('#compEmojis .comp-emoji.on');
+  sel.push(activo ? activo.textContent : '👍');
+  const item = compartirPendiente;
+  cerrarCompartirModal();
+  window.ApCuenta.recomendar({
+    url: item.url, titulo: item.titulo || '', caratula: item.caratula || '',
+    tipo: item.tipo === 'tv' ? 'tv' : (item.tipo === 'serie' ? 'serie' : 'pelicula'),
+    emojis: sel
+  }).then(function () {
+    if (estado.metaVideo) mostrarAvisoPlayer('Compartido con los demás ✓');
+    mostrarAvisoDetalle('Compartido con los demás ✓');
+    pintarRecomendadas();
+  }).catch(function () {
+    mostrarAvisoDetalle('Inicia sesión para compartir');
+  });
+}
+
+function reaccionarCompartido(it, emoji, btn) {
+  if (!window.ApCuenta || !window.ApCuenta.reaccionar) return;
+  const card = btn && btn.closest ? btn.closest('.rec-card') : null;
+  if (card) {
+    const eraMio = btn.classList.contains('mio');
+    card.querySelectorAll('.rec-pill.mio').forEach(function (x) { x.classList.remove('mio', 'pop'); });
+    if (!eraMio) {
+      btn.classList.add('mio', 'pop');
+      setTimeout(function () { btn.classList.remove('pop'); }, 320);
+    }
+  }
+  window.ApCuenta.reaccionar(it.id, emoji).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+}
+
+function pintarRecomendadas() {
+  const fila = $('#recFila');
+  const pista = $('#recPista');
+  if (!fila || !pista) return;
+  if (!window.ApCuenta || !window.ApCuenta.recomendadas) { fila.hidden = true; return; }
+  const cabRec = $('#catCabecera');
+  if (cabRec && !cabRec.hidden) { if (!fila.hidden) fila.hidden = true; return; }
+  const sec = estado.seccionActual || 'tv';
+  const permitidos = tiposCompartidosDeSeccion(sec);
+  if (!permitidos.length) { fila.hidden = true; pista.innerHTML = ''; return; }
+  window.ApCuenta.recomendadas().then(function (d) {
+    if (sec !== estado.seccionActual) return;
+    const items = ((d && d.recomendadas) || []).filter(function (it) {
+      return permitidos.indexOf(it.tipo) >= 0;
+    });
+    if (!items.length) { fila.hidden = true; pista.dataset.firma = ''; return; }
+    const firma = items.map(function (x) { return (x.url || '') + '|' + (x.titulo || '') + '|' + (x.caratula || '') + '|' + (x.posicion ? Math.round(x.posicion / 5) : '') + '|' + (x.de || '') + '|' + (x.mio ? '1' : '0') + '|' + (x.reaccion || '') + '|' + (x.reacciones || []).map(function (r) { return r.emoji + r.total + (r.mio ? 'm' : '') + (r.nombres || []).join('/'); }).join(','); }).join('~');
+    if (pista.dataset.firma === firma) { fila.hidden = false; return; }
+    pista.dataset.firma = firma;
+    const frag = document.createDocumentFragment();
+    items.slice(0, 15).forEach(function (it) {
+      const card = document.createElement('div');
+      card.className = 'rec-card';
+      const esMio = !!it.mio;
+      const tipo = it.tipo === 'tv' ? 'TV' : (it.tipo === 'serie' ? 'Serie' : 'Película');
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'rec-abrir';
+      abrir.innerHTML =
+        '<span class="rec-art">' +
+          '<img loading="lazy" decoding="async" alt="" src="' + escapar(it.caratula || placeholder(it.titulo || '')) + '">' +
+          '<span class="rec-velo"></span>' +
+          (it.reaccion ? '<span class="rec-mood" title="Reacción al compartir">' + escapar(it.reaccion) + '</span>' : '') +
+          '<span class="rec-tipo">' + tipo + '</span>' +
+          '<span class="rec-de' + (esMio ? ' mio' : '') + '">' + (esMio ? 'Enviado por ti' : ('Compartido · ' + escapar(it.de || 'AnnyPlay'))) + '</span>' +
+        '</span>' +
+        '<span class="rec-info"><b class="rec-titulo">' + escapar(it.titulo || 'Sin título') + '</b></span>';
+      const img = abrir.querySelector('img');
+      if (img) img.onerror = function () { img.onerror = null; img.src = placeholder(it.titulo || ''); };
+      abrir.addEventListener('click', function () { reproducir(it.url, it.titulo, 0, it.caratula || ''); });
+      const guardar = document.createElement('button');
+      guardar.type = 'button';
+      guardar.className = 'mini-guardar';
+      guardar.title = 'Guardar';
+      guardar.innerHTML = ICO_ACC.favorito;
+      guardar.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+        window.ApCuenta.toggleLista({ url: it.url, titulo: it.titulo, caratula: it.caratula || '', tipo: it.tipo || 'pelicula' }, 'ver_despues').then(function (r) {
+          guardar.classList.toggle('on', !!(r && r.activo));
+          pintarGuardados();
+        }).catch(function () {});
+      });
+      card.appendChild(abrir);
+      if (esMio) {
+        const quitar = document.createElement('button');
+        quitar.type = 'button';
+        quitar.className = 'mini-guardar rec-quitar';
+        quitar.title = 'Eliminar mi compartido';
+        quitar.textContent = '✕';
+        quitar.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (quitar.disabled) return;
+          quitar.disabled = true;
+          card.classList.add('quitando');
+          setTimeout(function () { card.remove(); }, 160);
+          if (window.ApCuenta && window.ApCuenta.eliminarRecomendacion) {
+            window.ApCuenta.eliminarRecomendacion(it.id).then(function () { pintarRecomendadas(); }).catch(function () { pintarRecomendadas(); });
+          }
+        });
+        card.appendChild(quitar);
+      } else {
+        const guardar = document.createElement('button');
+        guardar.type = 'button';
+        guardar.className = 'mini-guardar';
+        guardar.title = 'Guardar';
+        guardar.innerHTML = ICO_ACC.favorito;
+        guardar.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          if (!window.ApCuenta || !window.ApCuenta.toggleLista) return;
+          window.ApCuenta.toggleLista({ url: it.url, titulo: it.titulo, caratula: it.caratula || '', tipo: it.tipo || 'pelicula' }, 'ver_despues').then(function (r) {
+            guardar.classList.toggle('on', !!(r && r.activo));
+            pintarGuardados();
+          }).catch(function () {});
+        });
+        card.appendChild(guardar);
+      }
+      wrapReac.className = 'rec-reacs';
+      (it.reacciones || []).forEach(function (rx) {
+        const pill = document.createElement(esMio ? 'span' : 'button');
+        if (!esMio) pill.type = 'button';
+        pill.className = 'rec-pill' + (rx.mio ? ' mio' : '') + (esMio ? ' solo' : '');
+        pill.innerHTML = escapar(rx.emoji) + ' <b>' + escapar(rx.total) + '</b>';
+        const nombres = (rx.nombres || []).join(', ');
+        pill.title = nombres || (rx.mio ? 'Tú' : '');
+        if (!esMio) pill.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, rx.emoji, pill); });
+        wrapReac.appendChild(pill);
+      });
+      if (esMio && !(it.reacciones || []).length) {
+        const nota = document.createElement('span');
+        nota.className = 'rec-nota';
+        nota.textContent = 'Sin reacciones aún';
+        wrapReac.appendChild(nota);
+      }
+      let picker = null;
+      if (!esMio) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'rec-pill rec-add';
+        addBtn.textContent = '＋';
+        addBtn.title = 'Reaccionar';
+        picker = document.createElement('div');
+        picker.className = 'rec-picker';
+        picker.hidden = true;
+        EMOJIS_COMP.forEach(function (em) {
+          const eb = document.createElement('button');
+          eb.type = 'button';
+          eb.className = 'rec-emoji';
+          eb.textContent = em;
+          eb.addEventListener('click', function (ev) { ev.stopPropagation(); reaccionarCompartido(it, em, eb); });
+          picker.appendChild(eb);
+        });
+        addBtn.addEventListener('click', function (ev) { ev.stopPropagation(); picker.hidden = !picker.hidden; });
+        wrapReac.appendChild(addBtn);
+      }
+      card.appendChild(wrapReac);
+      if (picker) card.appendChild(picker);
+      frag.appendChild(card);
+    });
+    if (pista.replaceChildren) pista.replaceChildren(frag); else { pista.innerHTML = ''; pista.appendChild(frag); }
+    fila.hidden = false;
+  }).catch(function () { fila.hidden = true; });
+}
+
 function pintarGuardados() {
   const fila = $('#guardFila');
   const pista = $('#guardPista');
@@ -2851,7 +3081,7 @@ function iniciar() {
   abrirSeccion('tv', true);
   pintarContinuar();
   pintarGuardados();
-  window.addEventListener('annyplay:perfil', function () { pintarContinuar(); pintarGuardados(); if (window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); });
+  window.addEventListener('annyplay:perfil', function () { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); if (window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); });
   let refrescoPendiente = null;
   let refrescoTipo = '';
   window.addEventListener('annyplay:cambio', function (ev) {
@@ -2861,17 +3091,18 @@ function iniciar() {
       refrescoPendiente = null;
       const tipo = refrescoTipo;
       if (tipo.indexOf('viendo') === 0 || tipo === 'historial_eliminado') pintarContinuar();
+      else if (tipo === 'recomendado' || tipo === 'recomendada_quitar') pintarRecomendadas();
       else if (tipo === 'ver_despues' || tipo === 'favorito') pintarGuardados();
       else if (tipo === 'me_gusta' || tipo === 'no_me_gusta') pintarGuardados();
-      else { pintarContinuar(); pintarGuardados(); }
+      else { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); }
     }, 30);
   });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) reportarFinal('cierre');
-    else { pintarContinuar(); pintarGuardados(); if (window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); }
+    else { pintarContinuar(); pintarRecomendadas(); pintarGuardados(); if (window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); }
   });
   window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
-  setInterval(function () { if (!document.hidden) pintarGuardados(); }, 60000);
+  setInterval(function () { if (!document.hidden) { pintarRecomendadas(); pintarGuardados(); } }, 60000);
   setInterval(function () { if (!document.hidden && window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); }, 4000);
   configurarInstalacion();
   prepararPlayer();
@@ -2892,6 +3123,12 @@ function iniciar() {
   $('#catVolver').addEventListener('click', function () { retroceder('categoria', function () { verCategoriasSeccion(estado.seccionActual); }); });
   const salirNoBtn = $('#salirNo');
   if (salirNoBtn) salirNoBtn.addEventListener('click', function () { const m = $('#salirModal'); if (m) m.hidden = true; });
+  const compCancelar = $('#compCancelar');
+  if (compCancelar) compCancelar.addEventListener('click', cerrarCompartirModal);
+  const compEnviar = $('#compEnviar');
+  if (compEnviar) compEnviar.addEventListener('click', enviarCompartirModal);
+  const compModal = $('#compartirModal');
+  if (compModal) compModal.addEventListener('click', function (ev) { if (ev.target === compModal) cerrarCompartirModal(); });
   const salirSiBtn = $('#salirSi');
   if (salirSiBtn) salirSiBtn.addEventListener('click', function () {
     const m = $('#salirModal'); if (m) m.hidden = true;
@@ -2935,6 +3172,18 @@ function iniciar() {
   if (plLike) plLike.addEventListener('click', function () { alternarAccionPlayer('me_gusta'); });
   const plDislike = $('#plDislike');
   if (plDislike) plDislike.addEventListener('click', function () { alternarAccionPlayer('no_me_gusta'); });
+  const plCompartir = $('#plCompartir');
+  if (plCompartir) plCompartir.addEventListener('click', function () {
+    if (!estado.metaVideo) return;
+    if (!window.ApCuenta || !window.ApCuenta.recomendar) return;
+    const tipoRec = estado.metaVideo.tipo === 'tv' ? 'tv' : (estado.metaVideo.tipo === 'serie' ? 'serie' : 'pelicula');
+    abrirCompartirModal({
+      url: estado.metaVideo.url,
+      titulo: estado.metaVideo.titulo,
+      caratula: estado.metaVideo.caratula,
+      tipo: tipoRec
+    });
+  });
   const plAjustes = $('#plAjustes');
   if (plAjustes) plAjustes.addEventListener('click', function () {
     const p = $('#plCalidad');
@@ -2943,6 +3192,8 @@ function iniciar() {
   });
   $('#cineCerrar').addEventListener('click', cerrarCine);
   $('#cineCerrar').innerHTML = ICO.cerrar;
+  const plCompartirIcono = $('#plCompartir');
+  if (plCompartirIcono) plCompartirIcono.innerHTML = ICO.compartir;
   const plLikeIcono = $('#plLike');
   if (plLikeIcono) plLikeIcono.innerHTML = ICO_ACC.me_gusta;
   const plDislikeIcono = $('#plDislike');
