@@ -1534,6 +1534,19 @@ function pintarResultados(data, etiqueta) {
         }).catch(function () { delete btn.dataset.cargando; });
         return;
       }
+      const esTvItem = item.tipo === 'tv' || String(item.categoria || '').toLowerCase() === 'tv' || /\/live\//i.test(String(item.stream_url || item.url || ''));
+      if (esTvItem) {
+        if (item.stream_url || item.url) {
+          reproducir(item.stream_url || item.url, item.titulo || '', 0, item.caratula || '');
+          return;
+        }
+        if (item.ruta_json) {
+          resolverUrlBusqueda(item).then(function (res) {
+            if (res && res.url) reproducir(res.url, res.titulo || item.titulo || '', 0, res.caratula || item.caratula || '');
+          }).catch(function () {});
+          return;
+        }
+      }
       abrirFicha(item);
     });
   });
