@@ -3176,7 +3176,6 @@ function iniciar() {
   });
   window.addEventListener('pagehide', function () { reportarFinal('cierre'); });
   setInterval(function () { if (!document.hidden) { pintarRecomendadas(); pintarGuardados(); } }, 60000);
-  setInterval(function () { if (!document.hidden && window.ApCuenta && window.ApCuenta.sincronizar) window.ApCuenta.sincronizar(); }, 4000);
   configurarInstalacion();
   prepararPlayer();
   prepararAsistente();

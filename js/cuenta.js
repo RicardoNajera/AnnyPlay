@@ -305,48 +305,56 @@
   function invalidarListas() { cacheListas = null; cacheListasTs = 0; forzarRed = true; }
   function invalidarRecs() { cacheRecs = null; cacheRecsTs = 0; }
   function invalidarTodo() { invalidarListas(); invalidarRecs(); }
+  let cacheListasPromesa = null;
+  let cacheRecsPromesa = null;
+  let respaldoSinc = null;
+
   function listasCompartidas() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ continuar: [], perfil: null, listas: {} });
     const ahora = Date.now();
     if (cacheListas && (ahora - cacheListasTs) < 60000) return Promise.resolve(cacheListas);
-    const pedir = api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
+    if (cacheListasPromesa) return cacheListasPromesa;
+    cacheListasPromesa = api('/listas', 'GET', null, { token: sesion.token }).then(function (d) {
       cacheListas = d;
       cacheListasTs = Date.now();
       forzarRed = false;
       escribirDisco('annyplay.listas.', d);
+      cacheListasPromesa = null;
       return d;
-    });
+    }, function (err) { cacheListasPromesa = null; throw err; });
     if (!cacheListas && !forzarRed) {
       const disco = leerDisco('annyplay.listas.');
       if (disco && disco.listas) {
         cacheListas = disco;
         cacheListasTs = ahora;
-        pedir.catch(function () {});
+        cacheListasPromesa.catch(function () {});
         return Promise.resolve(disco);
       }
     }
-    return pedir;
+    return cacheListasPromesa;
   }
   function recomendadasCacheadas() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve({ recomendadas: [] });
     const ahora = Date.now();
     if (cacheRecs && (ahora - cacheRecsTs) < 60000) return Promise.resolve(cacheRecs);
-    const pedir = api('/recomendadas', 'GET', null, { token: sesion.token }).then(function (d) {
+    if (cacheRecsPromesa) return cacheRecsPromesa;
+    cacheRecsPromesa = api('/recomendadas', 'GET', null, { token: sesion.token }).then(function (d) {
       cacheRecs = d;
       cacheRecsTs = Date.now();
       escribirDisco('annyplay.recs.', d);
+      cacheRecsPromesa = null;
       return d;
-    });
+    }, function (err) { cacheRecsPromesa = null; throw err; });
     if (!cacheRecs) {
       const disco = leerDisco('annyplay.recs.');
       if (disco && disco.recomendadas) {
         cacheRecs = disco;
         cacheRecsTs = ahora;
-        pedir.catch(function () {});
+        cacheRecsPromesa.catch(function () {});
         return Promise.resolve(disco);
       }
     }
-    return pedir;
+    return cacheRecsPromesa;
   }
   function sincronizar() {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.resolve();
@@ -363,21 +371,31 @@
   let fuenteEventos = null;
   function cerrarEventos() {
     if (fuenteEventos) { try { fuenteEventos.close(); } catch (e) {} fuenteEventos = null; }
+    pararRespaldo();
     ultimaRev = 0;
     invalidarTodo();
   }
+  function pararRespaldo() {
+    if (respaldoSinc) { clearInterval(respaldoSinc); respaldoSinc = null; }
+  }
+  function iniciarRespaldo() {
+    if (respaldoSinc) return;
+    respaldoSinc = setInterval(function () { if (!document.hidden) sincronizar(); }, 3000);
+  }
   function conectarEventos() {
     cerrarEventos();
-    if (!sesion || !sesion.token || !sesion.perfil || !window.EventSource) return;
+    if (!sesion || !sesion.token || !sesion.perfil || !window.EventSource) { iniciarRespaldo(); return; }
     try {
       fuenteEventos = new EventSource(API + '/eventos?token=' + encodeURIComponent(sesion.token));
+      fuenteEventos.addEventListener('open', function () { pararRespaldo(); });
       fuenteEventos.addEventListener('cambio', function (ev) {
         invalidarTodo();
         try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: ev.data || '' })); } catch (e) {}
       });
+      fuenteEventos.addEventListener('error', function () { iniciarRespaldo(); });
       ultimaRev = 0;
       sincronizar();
-    } catch (e) { fuenteEventos = null; }
+    } catch (e) { fuenteEventos = null; iniciarRespaldo(); }
   }
 
   function obtenerContinuar() {
@@ -401,7 +419,28 @@
 
   function reaccionar(id, emoji) {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
-    invalidarRecs();
+    if (cacheRecs && cacheRecs.recomendadas) {
+      cacheRecs.recomendadas.forEach(function (it) {
+        if (!it || !(it.id === id || (it.ids || []).indexOf(id) >= 0)) return;
+        const lista = it.reacciones || (it.reacciones = []);
+        let propia = null;
+        let actual = null;
+        lista.forEach(function (r) { if (r.mio) propia = r; if (r.emoji === emoji) actual = r; });
+        const misma = propia && propia.emoji === emoji;
+        if (propia) {
+          propia.mio = false;
+          propia.total = Math.max(0, propia.total - 1);
+          if (!propia.total) lista.splice(lista.indexOf(propia), 1);
+        }
+        if (!misma) {
+          if (actual) { actual.mio = true; actual.total += 1; }
+          else lista.push({ emoji: emoji, total: 1, mio: true, nombres: [] });
+        }
+      });
+      cacheRecsTs = Date.now();
+      escribirDisco('annyplay.recs.', cacheRecs);
+      try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'recomendado' })); } catch (e) {}
+    }
     return api('/reaccionar', 'POST', { token: sesion.token, recomendacion_id: id, emoji: emoji }).then(function (r) {
       invalidarRecs();
       return r;
@@ -410,7 +449,16 @@
 
   function eliminarRecomendacion(idOrUrl) {
     if (!sesion || !sesion.token || !sesion.perfil) return Promise.reject(new Error('Inicia sesión'));
-    invalidarRecs();
+    if (cacheRecs && cacheRecs.recomendadas) {
+      cacheRecs.recomendadas = cacheRecs.recomendadas.filter(function (it) {
+        if (!it) return false;
+        if (typeof idOrUrl === 'string') return it.url !== idOrUrl;
+        return it.id !== idOrUrl && (it.ids || []).indexOf(idOrUrl) < 0;
+      });
+      cacheRecsTs = Date.now();
+      escribirDisco('annyplay.recs.', cacheRecs);
+      try { window.dispatchEvent(new CustomEvent('annyplay:cambio', { detail: 'recomendado' })); } catch (e) {}
+    }
     const cuerpo = typeof idOrUrl === 'string'
       ? { token: sesion.token, url: idOrUrl }
       : { token: sesion.token, recomendacion_id: idOrUrl };
